@@ -1,0 +1,83 @@
+{
+  "app": {
+    "name": "MiNegocio",
+    "tagline": "Seu negócio, do seu jeito."
+  },
+  "common": {
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "delete": "Excluir",
+    "edit": "Editar",
+    "create": "Criar",
+    "search": "Buscar",
+    "filter": "Filtrar",
+    "loading": "Carregando...",
+    "error": "Erro",
+    "success": "Sucesso",
+    "back": "Voltar",
+    "next": "Próximo",
+    "previous": "Anterior",
+    "close": "Fechar",
+    "confirm": "Confirmar",
+    "language": "Idioma",
+    "theme": "Tema",
+    "light": "Claro",
+    "dark": "Escuro"
+  },
+  "auth": {
+    "login": "Entrar",
+    "logout": "Sair",
+    "email": "E-mail",
+    "password": "Senha",
+    "forgotPassword": "Esqueceu sua senha?",
+    "noAccount": "Não tem uma conta?",
+    "signUp": "Cadastre-se",
+    "welcome": "Bem-vindo",
+    "invalidCredentials": "Credenciais inválidas",
+    "sessionExpired": "Sessão expirada"
+  },
+  "nav": {
+    "dashboard": "Painel",
+    "products": "Produtos",
+    "customers": "Clientes",
+    "employees": "Funcionários",
+    "orders": "Pedidos",
+    "quotes": "Orçamentos",
+    "finance": "Financeiro",
+    "settings": "Configurações",
+    "company": "Empresa",
+    "users": "Usuários",
+    "plans": "Planos",
+    "billing": "Cobrança"
+  },
+  "roles": {
+    "super_admin": "Superadministrador",
+    "company_admin": "Administrador da empresa",
+    "employee": "Funcionário",
+    "buyer": "Comprador"
+  },
+  "dashboard": {
+    "title": "Painel Comercial",
+    "totalSales": "Vendas totais",
+    "totalOrders": "Total de pedidos",
+    "totalCustomers": "Total de clientes",
+    "totalProducts": "Total de produtos"
+  },
+  "regional": {
+    "country": "País",
+    "language": "Idioma",
+    "currency": "Moeda",
+    "timezone": "Fuso horário",
+    "dateFormat": "Formato de data",
+    "numberFormat": "Formato de número",
+    "taxId": "Identificação fiscal",
+    "paraguay": "Paraguai",
+    "brazil": "Brasil",
+    "autoFill": "Configuração automática por país"
+  },
+  "monetary": {
+    "PYG": "Guaraní paraguaio",
+    "BRL": "Real brasileiro",
+    "USD": "Dólar americano"
+  }
+}

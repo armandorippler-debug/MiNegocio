@@ -1,0 +1,83 @@
+{
+  "app": {
+    "name": "MiNegocio",
+    "tagline": "Tu negocio, a tu manera."
+  },
+  "common": {
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "create": "Crear",
+    "search": "Buscar",
+    "filter": "Filtrar",
+    "loading": "Cargando...",
+    "error": "Error",
+    "success": "Éxito",
+    "back": "Volver",
+    "next": "Siguiente",
+    "previous": "Anterior",
+    "close": "Cerrar",
+    "confirm": "Confirmar",
+    "language": "Idioma",
+    "theme": "Tema",
+    "light": "Claro",
+    "dark": "Oscuro"
+  },
+  "auth": {
+    "login": "Iniciar sesión",
+    "logout": "Cerrar sesión",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "forgotPassword": "¿Olvidaste tu contraseña?",
+    "noAccount": "¿No tienes una cuenta?",
+    "signUp": "Regístrate",
+    "welcome": "Bienvenido",
+    "invalidCredentials": "Credenciales inválidas",
+    "sessionExpired": "Sesión expirada"
+  },
+  "nav": {
+    "dashboard": "Panel",
+    "products": "Productos",
+    "customers": "Clientes",
+    "employees": "Empleados",
+    "orders": "Pedidos",
+    "quotes": "Cotizaciones",
+    "finance": "Finanzas",
+    "settings": "Configuración",
+    "company": "Empresa",
+    "users": "Usuarios",
+    "plans": "Planes",
+    "billing": "Facturación"
+  },
+  "roles": {
+    "super_admin": "Superadministrador",
+    "company_admin": "Administrador de empresa",
+    "employee": "Empleado",
+    "buyer": "Comprador"
+  },
+  "dashboard": {
+    "title": "Panel Comercial",
+    "totalSales": "Ventas totales",
+    "totalOrders": "Total de pedidos",
+    "totalCustomers": "Total de clientes",
+    "totalProducts": "Total de productos"
+  },
+  "regional": {
+    "country": "País",
+    "language": "Idioma",
+    "currency": "Moneda",
+    "timezone": "Zona horaria",
+    "dateFormat": "Formato de fecha",
+    "numberFormat": "Formato de número",
+    "taxId": "Identificación fiscal",
+    "paraguay": "Paraguay",
+    "brazil": "Brasil",
+    "autoFill": "Configuración automática por país"
+  },
+  "monetary": {
+    "PYG": "Guaraní paraguayo",
+    "BRL": "Real brasileño",
+    "USD": "Dólar estadounidense"
+  }
+}
