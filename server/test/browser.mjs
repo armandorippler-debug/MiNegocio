@@ -94,6 +94,13 @@ try {
     await sleep(200)
   }
   await go('/')
+  await wait(
+    "document.querySelectorAll('#audience article').length===3 && document.querySelectorAll('#guide li').length===3 && document.querySelectorAll('#faq details').length===4",
+  )
+  await evaluate('document.querySelector(\'nav a[href="#audience"]\').click()')
+  await wait("location.hash==='#audience'")
+  await evaluate('document.querySelector(\'nav a[href="#guide"]\').click()')
+  await wait("location.hash==='#guide'")
   await wait("document.querySelector('.mn-shop') && document.documentElement.lang==='es'")
   await evaluate(
     "document.querySelector('.mn-language select').value='pt-BR'; document.querySelector('.mn-language select').dispatchEvent(new Event('change',{bubbles:true}))",
@@ -103,6 +110,7 @@ try {
   )
   for (const [width, height] of [
     [1280, 900],
+    [1101, 800],
     [390, 844],
     [320, 700],
   ]) {
@@ -126,7 +134,7 @@ try {
   )
   await wait("location.hash==='#faq' && !!document.querySelector('details[open]')")
   await send('Emulation.clearDeviceMetricsOverride')
-  await evaluate("document.querySelector('.mn-primary').click()")
+  await evaluate("document.querySelector('#guide .mn-primary').click()")
   await wait("location.pathname==='/login'")
   console.log('Landing page desktop, mobile, language, colors, navigation and FAQ OK')
   await wait("document.querySelectorAll('.btn-demo').length===11")

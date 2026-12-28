@@ -1,6 +1,9 @@
 import { useState, useEffect, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  Shirt,
+  Flower2,
+  Headphones,
   ArrowRight,
   ArrowUpRight,
   Check,
@@ -25,6 +28,11 @@ const colors = [
   ['purple', '#8046d8', '#5620a3'],
   ['red', '#dd4939', '#9c2b21'],
 ]
+const segments = [
+  ['fashion', Shirt],
+  ['beauty', Flower2],
+  ['tech', Headphones],
+] as const
 const features = [
   ['brand', Palette],
   ['team', UsersRound],
@@ -57,7 +65,7 @@ export default function LandingPage() {
         <div className="mn-width mn-nav">
           {logo}
           <nav id="mn-links" className={open ? 'is-open' : ''} onClick={() => setOpen(false)}>
-            {['preview', 'features', 'faq'].map((k) => (
+            {['preview', 'features', 'audience', 'guide', 'faq'].map((k) => (
               <a key={k} href={'#' + k}>
                 {tr(k)}
               </a>
@@ -163,10 +171,44 @@ export default function LandingPage() {
             ))}
           </div>
         </section>
+        <section id="audience" className="mn-width mn-audience">
+          <h2>{tr('audienceTitle')}</h2>
+          <div className="mn-segments">
+            {segments.map(([key, Icon]) => (
+              <article key={key}>
+                <Icon aria-hidden="true" size={34} strokeWidth={1.7} />
+                <h3>{tr(key)}</h3>
+                <p>{tr(key + 'Text')}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+        <section id="guide" className="mn-width mn-guide">
+          <div>
+            <h2>{tr('guideTitle')}</h2>
+            {canEnter && (
+              <Link className="mn-primary" to={access}>
+                {user ? tr('panel') : tr('demo')}
+                <ArrowRight size={18} />
+              </Link>
+            )}
+          </div>
+          <ol>
+            {[1, 2, 3].map((n) => (
+              <li key={n}>
+                <span aria-hidden="true">{n}</span>
+                <div>
+                  <h3>{tr('step' + n)}</h3>
+                  <p>{tr('body' + n)}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
         <section id="faq" className="mn-width mn-faq">
           <h2>{tr('faq')}</h2>
           <div>
-            {[1, 2, 3].map((i) => (
+            {[1, 2, 3, 4].map((i) => (
               <details key={i}>
                 <summary>
                   {tr('q' + i)}

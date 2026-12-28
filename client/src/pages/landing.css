@@ -67,7 +67,7 @@
   height: 39px;
 }
 .mn-nav nav {
-  gap: clamp(22px, 3vw, 44px);
+  gap: clamp(16px, 1.8vw, 30px);
   font-size: 15px;
   color: #42506b;
   font-weight: 530;
@@ -283,7 +283,7 @@
 .mn footer > div {
   font-size: 14px;
 }
-@media (max-width: 980px) {
+@media (max-width: 1100px) {
   .mn .mn-menu {
     display: flex;
   }
@@ -402,5 +402,110 @@
   }
   .mn-width {
     width: 92%;
+  }
+}
+
+.mn-audience {
+  padding-block: 84px 62px;
+}
+.mn-audience h2,
+.mn-guide h2 {
+  font-size: clamp(32px, 3.3vw, 44px);
+  letter-spacing: -0.045em;
+  line-height: 1.13;
+}
+.mn-audience h2 {
+  text-align: center;
+}
+.mn-segments {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-top: 36px;
+}
+.mn-segments article {
+  padding: 30px;
+  border: 1px solid #e0e7f3;
+  border-radius: 20px;
+}
+.mn-segments article svg {
+  color: var(--blue);
+  margin-bottom: 18px;
+}
+.mn-segments article:nth-child(2) svg {
+  color: #ac4682;
+}
+.mn-segments article:last-child svg {
+  color: #087862;
+}
+.mn-segments h3,
+.mn-guide h3 {
+  font-size: 20px;
+  letter-spacing: -0.025em;
+  margin-bottom: 8px;
+}
+.mn-segments p,
+.mn-guide p {
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.mn-guide {
+  background: #f0f5ff;
+  border-radius: 24px;
+  padding: clamp(28px, 5vw, 64px);
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 8%;
+  align-items: center;
+}
+.mn-guide .mn-primary {
+  width: fit-content;
+  margin-top: 26px;
+  font-weight: 600;
+}
+.mn-guide li {
+  display: flex;
+  gap: 18px;
+}
+.mn-guide li + li {
+  margin-top: 26px;
+}
+.mn-guide li span {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  background: white;
+  color: var(--blue);
+  font-weight: 700;
+  border-radius: 50%;
+}
+@media (max-width: 850px) {
+  .mn-segments,
+  .mn-guide {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .mn-audience {
+    padding-block: 48px;
+  }
+  .mn-segments article {
+    padding: 22px;
+  }
+  .mn-guide {
+    padding: 26px 20px;
+    gap: 32px;
+  }
+  .mn-guide .mn-primary {
+    font-size: 14px;
+  }
+  .mn-guide li {
+    gap: 12px;
+  }
+  .mn-guide li span {
+    width: 28px;
+    height: 28px;
   }
 }
