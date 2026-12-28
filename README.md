@@ -7,8 +7,17 @@ Plataforma SaaS White Label de comércio eletrônico e gestão comercial, comerc
 ## Status
 
 ✅ Fase 01 — Fundação (concluída, commit 750dbcc)  
-✅ Fase 02 — Empresas, usuários, funções e permissões (concluída)  
+**Fase 02 reaberta e em recuperação.** Etapas 02.1 e 02.2 aguardam auditoria independente.
+
 🚧 Fase 03 — Loja virtual White Label e personalização (planejado, aguardando autorização)
+
+## Recuperação local
+
+Consulte a [auditoria original](docs/TECHNICAL_AUDIT.md) e o [relatório de recuperação](docs/RECOVERY_02.md). A etapa 02.3 aguarda nova auditoria. Os relatórios antigos descrevem a implementação anterior.
+
+Use Node 22.14 ou superior compatível com --experimental-strip-types. Com as dependências dos dois diretórios instaladas, execute npm run dev em server e em client em terminais separados. Abra http://127.0.0.1:3000/login e use apenas as contas fictícias. A API escuta em 127.0.0.1 na porta 4000. Encerre ambos antes dos testes de navegador.
+
+O acesso simulado depende de NODE_ENV igual a development ou test no servidor. npm start sem modo explícito mantém o acesso fechado. O build do cliente desabilita o formulário. Não há provedor de produção.
 
 ## Stack recomendada
 
@@ -16,9 +25,9 @@ Plataforma SaaS White Label de comércio eletrônico e gestão comercial, comerc
 - **Estilização:** CSS com variáveis/tokens de design (temas claro e escuro)
 - **Backend:** Node.js + Express + TypeScript
 - **Banco de dados:** Firestore (multi-tenant por `companyId`)
-- **Autenticação:** Firebase Auth
+- **Autenticação:** sessão local de demonstração. Firebase Auth previsto para o futuro
 - **Armazenamento:** Firebase Storage
-- **Testes:** Vitest
+- **Testes:** Vitest, node:test e Chrome local
 - **Lint/Type check:** TypeScript strict + Prettier
 - **Internacionalização:** Espanhol (es) e Português brasileiro (pt-BR) desde a Fase 01
 

@@ -78,6 +78,8 @@ Permissões:
 
 ## Controle de acesso
 
+Durante a recuperação, shared/permissions.ts define o catálogo e o tipo Permission. O servidor calcula a união das funções ativas do funcionário dentro da empresa e filtra direitos de plataforma. Somente o administrador da empresa pode administrar os vínculos e funções locais, limitado às suas próprias permissões. O superadministrador não recebe acesso comercial. O comprador fica restrito à loja. A matriz de operações e os limites de teste estão em [RECOVERY_02.md](RECOVERY_02.md).
+
 - RBAC (Role-Based Access Control) no backend
 - Permissões granulares por módulo e operação
 - Middleware verifica role e permissões por rota

@@ -1,5 +1,7 @@
 # Relatório de Implementação — Fase 01 e Fase 02
 
+> Documento histórico anterior à reabertura. Consulte a [auditoria](TECHNICAL_AUDIT.md) e a [recuperação](RECOVERY_02.md) para o estado atual.
+
 **Data:** 2026-12-28  
 **Projeto:** MiNegocio  
 **Status:** Fase 01 concluída (commit 750dbcc). Fase 02 concluída — aguardando aprovação para Fase 03

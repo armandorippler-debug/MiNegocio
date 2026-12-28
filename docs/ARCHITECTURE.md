@@ -56,6 +56,12 @@ Plataforma SaaS White Label multi-tenant com código-fonte único e infraestrutu
 
 ## Isolamento multi-tenant
 
+O ponto de entrada index.ts exporta o Express sem abrir portas. start.ts escuta somente no loopback. dev.ts habilita desenvolvimento quando não há modo definido. Apenas development e test importam os mocks. Sem provedor real, a produção recusa o login.
+
+O servidor emite um identificador opaco aleatório por uma hora. O navegador guarda apenas esse identificador na sessão da aba. A restauração consulta /api/auth/session. Cada requisição revalida usuário, vínculo, estado e permissões. A suspensão revoga as sessões da empresa. O cliente não seleciona a empresa pelo cabeçalho.
+
+As rotas usam esquemas estritos por operação e o repositório tenant(id) restringe leitura e mutação ao vínculo resolvido. A plataforma possui rotas próprias. Consulte [o relatório](RECOVERY_02.md) para as exceções e os testes.
+
 Todas as consultas ao banco devem filtrar por `companyId`. O `companyId` é injetado pelo middleware de autenticação com base no token do usuário logado. Nunca confiar em `companyId` enviado pelo cliente. Validar permissões também nas operações realizadas pelo Firebase Admin SDK.
 
 ## Idiomas e configurações regionais

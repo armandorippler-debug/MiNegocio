@@ -2,7 +2,7 @@
 
 ## Princípio multi-tenant
 
-Todas as coleções pertencem a uma empresa (`companyId`). O isolamento é imposto no backend via middleware que injeta o `companyId` a partir do token de autenticação.
+Todas as coleções pertencem a uma empresa (`companyId`). O isolamento é imposto no backend via middleware que injeta o `companyId` a partir da sessão opaca validada no servidor.
 
 ## Entidades principais
 
