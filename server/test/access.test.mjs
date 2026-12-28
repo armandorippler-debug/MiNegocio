@@ -262,4 +262,50 @@ if (process.env.NODE_ENV === 'production') {
     assert.equal((await request(p, seller, 'PUT', { customerId: customer.data.id })).status, 404)
     assert.deepEqual((await request(p, a)).data, quote.data)
   })
+
+  test('session expires exactly one hour after issuance without sliding renewal', async (t) => {
+    const start = Date.now()
+    t.mock.timers.enable({ apis: ['Date'], now: start })
+    const token = await login()
+    t.mock.timers.tick(3599999)
+    assert.equal((await request('auth/session', token)).status, 200)
+    t.mock.timers.tick(1)
+    assert.equal((await request('auth/session', token)).status, 401)
+    assert.equal((await request('users', token)).status, 401)
+  })
+
+  test('logout revokes only the selected concurrent session', async () => {
+    const [a, b] = await Promise.all([login(), login()])
+    assert.notEqual(a, b)
+    assert.equal((await request('auth/logout', a, 'POST')).status, 200)
+    assert.equal((await request('users', a)).status, 401)
+    assert.equal((await request('users', b)).status, 200)
+  })
+
+  for (const [owner, other] of [
+    ['py', 'br'],
+    ['br', 'py'],
+  ]) {
+    test('employee status and subscription isolation for ' + owner, async () => {
+      const a = await login('company-admin-' + owner)
+      const b = await login('company-admin-' + other)
+      const manager = await login('manager-' + owner)
+      const member = (await request('employees', a)).data.find((e) => e.userId === 'demo-manager-' + owner)
+      assert.equal(member.status, 'active')
+      const p = 'employees/' + member.id
+      assert.equal((await request(p + '/status', b, 'PATCH', { status: 'inactive' })).status, 404)
+      assert.deepEqual((await request(p, a)).data, member)
+      assert.equal((await request('auth/session', manager)).status, 200)
+      const rows = await request('subscriptions', a)
+      assert.equal(rows.status, 200)
+      assert.ok(rows.data.length)
+      for (const row of rows.data) {
+        assert.equal(row.companyId, member.companyId)
+        const path = 'subscriptions/' + row.id
+        assert.equal((await request(path, b)).status, 404)
+        assert.equal((await request(path, b, 'PUT', { planId: 'plan-starter' })).status, 403)
+        assert.deepEqual((await request(path, a)).data, row)
+      }
+    })
+  }
 }

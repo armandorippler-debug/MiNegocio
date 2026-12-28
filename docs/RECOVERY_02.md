@@ -106,3 +106,13 @@ O commit de código alterou ou criou os 40 arquivos abaixo. A documentação des
 - shared/mockData.ts
 - shared/permissions.ts
 - shared/types.ts
+
+## Revisão interna complementar sobre 916ae80
+
+A implementação permaneceu inalterada. Foram acrescentados quatro testes HTTP em server/test/access.test.mjs. A sessão funcionou até 3.599.999 ms e foi recusada em 3.600.000 ms, com relógio simulado. Duas sessões simultâneas da mesma conta receberam identificadores distintos e o logout de uma preservou a outra.
+
+Nos dois sentidos entre PY e BR, uma alteração de estado de funcionário de outra empresa retornou 404. O cadastro permaneceu íntegro e a sessão do gerente continuou ativa. A consulta de assinatura estrangeira retornou 404 e a tentativa de alteração retornou 403. A empresa titular confirmou o conteúdo original após a recusa.
+
+Na repetição, passaram os 23 testes Vitest, 27 testes HTTP em modo test e 3 em produção simulada. As duas verificações TypeScript e o build Vite passaram. O Chrome validou as 11 contas e o bloqueio do login no preview. O exame dos arquivos de produção não encontrou os identificadores, e-mails e senhas de demonstração procurados.
+
+A revisão foi feita pelo mesmo assistente que implementou a recuperação. O aceite independente continua pendente antes da etapa 02.3.
