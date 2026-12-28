@@ -1,17 +1,8 @@
 import { Router } from 'express'
-import { authMiddleware } from '../middleware/auth'
-import { ALL_PERMISSIONS } from '../../../shared/mockData'
-
+import { allow } from '../middleware/rbac.ts'
+import { ALL_PERMISSIONS } from '../../../shared/permissions.ts'
 const router = Router()
-
-router.use(authMiddleware)
-
-router.get('/', (_req, res) => {
-  const permissions = Object.entries(ALL_PERMISSIONS).map(([key, value]) => ({
-    key,
-    ...value,
-  }))
-  res.json(permissions)
+router.get('/', allow('permissions.view'), (req, res) => {
+  res.json(req.user.permissions.map((key) => ({ key, ...ALL_PERMISSIONS[key] })))
 })
-
 export default router

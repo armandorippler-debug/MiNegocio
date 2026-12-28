@@ -1,8 +1,10 @@
+import { useAuth } from '../contexts/AuthContext'
 import { useI18n } from '../contexts/I18nContext'
 import { api } from '../services/api'
 import { useEffect, useState } from 'react'
 
 const SuperAdminDashboard: React.FC = () => {
+  const { hasPermission } = useAuth()
   const { t } = useI18n()
   const [companies, setCompanies] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -39,10 +41,12 @@ const SuperAdminDashboard: React.FC = () => {
           <h3>{t('superadmin.suspendedCompanies')}</h3>
           <p>{companies.filter((c) => c.status === 'suspended').length}</p>
         </div>
-        <div className="card">
-          <h3>{t('superadmin.platformRevenue')}</h3>
-          <p>$0</p>
-        </div>
+        {hasPermission('finance.view') && (
+          <div className="card">
+            <h3>{t('superadmin.platformRevenue')}</h3>
+            <p>$0</p>
+          </div>
+        )}
       </div>
       <div className="companies-page">
         <h2>{t('companies.title')}</h2>
@@ -64,9 +68,7 @@ const SuperAdminDashboard: React.FC = () => {
                 <td>{company.country}</td>
                 <td>{company.currency}</td>
                 <td>
-                  <span className={`status-badge status-${company.status}`}>
-                    {company.status}
-                  </span>
+                  <span className={`status-badge status-${company.status}`}>{company.status}</span>
                 </td>
                 <td>{company.plan}</td>
                 <td>

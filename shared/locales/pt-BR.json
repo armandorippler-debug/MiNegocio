@@ -4,6 +4,7 @@
     "tagline": "Seu negócio, do seu jeito."
   },
   "common": {
+    "view": "Ver",
     "save": "Salvar",
     "cancel": "Cancelar",
     "delete": "Excluir",
@@ -28,6 +29,7 @@
     "actions": "Ações"
   },
   "auth": {
+    "unavailable": "Acesso indisponível neste ambiente.",
     "login": "Entrar",
     "logout": "Sair",
     "email": "E-mail",
@@ -41,6 +43,7 @@
     "demoAccounts": "Contas de demonstração"
   },
   "nav": {
+    "roles": "Funções",
     "dashboard": "Painel",
     "products": "Produtos",
     "customers": "Clientes",
@@ -63,12 +66,6 @@
     "domains": "Domínios",
     "modules": "Módulos",
     "audit": "Auditoria"
-  },
-  "roles": {
-    "super_admin": "Superadministrador",
-    "company_admin": "Administrador da empresa",
-    "employee": "Funcionário",
-    "buyer": "Comprador"
   },
   "dashboard": {
     "title": "Painel Comercial",
@@ -121,6 +118,10 @@
     "loadError": "Erro ao carregar usuários"
   },
   "roles": {
+    "super_admin": "Superadministrador",
+    "company_admin": "Administrador da empresa",
+    "employee": "Funcionário",
+    "buyer": "Comprador",
     "title": "Funções",
     "name": "Nome",
     "description": "Descrição",

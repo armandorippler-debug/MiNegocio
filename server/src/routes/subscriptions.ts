@@ -1,36 +1,28 @@
 import { Router } from 'express'
-import { subscriptionsRepo } from '../repositories/mockRepository'
-import { authMiddleware } from '../middleware/auth'
-import { rbacMiddleware } from '../middleware/rbac'
-import type { Subscription } from '../../../shared/types'
-
+import { z } from 'zod'
+import { allow } from '../middleware/rbac.ts'
+import { companies, plans, tenant } from '../repositories/mockRepository.ts'
+import type { User } from '../../../shared/types.ts'
 const router = Router()
-
-router.use(authMiddleware)
-
-router.get('/', async (req, res) => {
-  const companyId = String((req as any).companyId)
-  const subscriptions = await subscriptionsRepo.findAll({ companyId })
-  res.json(subscriptions)
+function visible(user: User) {
+  return user.role === 'super_admin'
+    ? companies.list().flatMap((c) => tenant(c.id).subscriptions.list())
+    : tenant(user.companyId!).subscriptions.list()
+}
+router.get('/', allow('subscription.view', 'both'), ({ user }, res) => res.json(visible(user)))
+router.get('/:id', allow('subscription.view', 'both'), (req, res) => {
+  const item = visible(req.user).find((s) => s.id === req.params.id)
+  if (!item) return res.sendStatus(404)
+  res.json(item)
 })
-
-router.get('/:id', async (req, res) => {
-  const companyId = String((req as any).companyId)
-  const subscription = await subscriptionsRepo.findById(String(req.params.id))
-  if (!subscription || subscription.companyId !== companyId) {
-    return res.status(404).json({ error: 'Not found' })
-  }
-  res.json(subscription)
+router.put('/:id', allow('subscription.manage', 'platform'), (req, res) => {
+  const item = visible(req.user).find((s) => s.id === req.params.id)
+  if (!item) return res.sendStatus(404)
+  const input = z
+    .object({ planId: z.string().refine((id) => !!plans.get(id)) })
+    .strict()
+    .safeParse(req.body)
+  if (!input.success) return res.sendStatus(400)
+  res.json(tenant(item.companyId).subscriptions.update(item.id, input.data))
 })
-
-router.put('/:id', rbacMiddleware('subscription.manage'), async (req, res) => {
-  const companyId = String((req as any).companyId)
-  const subscription = await subscriptionsRepo.findById(String(req.params.id))
-  if (!subscription || subscription.companyId !== companyId) {
-    return res.status(404).json({ error: 'Not found' })
-  }
-  const updated = await subscriptionsRepo.update(String(req.params.id), req.body as Partial<Subscription>)
-  res.json(updated)
-})
-
 export default router

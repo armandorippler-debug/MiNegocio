@@ -6,7 +6,7 @@ import type { Company } from '../../../shared/types'
 
 const SettingsPage: React.FC = () => {
   const { t } = useI18n()
-  const { user } = useAuth()
+  const { user, hasPermission } = useAuth()
   const [company, setCompany] = useState<Company | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -85,17 +85,19 @@ const SettingsPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="settings-section">
-            <h3>{t('settings.subscription')}</h3>
-            <div className="form-group">
-              <label>{t('settings.plan')}</label>
-              <p>{company.plan}</p>
+          {hasPermission('subscription.view') && (
+            <div className="settings-section">
+              <h3>{t('settings.subscription')}</h3>
+              <div className="form-group">
+                <label>{t('settings.plan')}</label>
+                <p>{company.plan}</p>
+              </div>
+              <div className="form-group">
+                <label>{t('settings.subscriptionStatus')}</label>
+                <p>{company.subscriptionStatus}</p>
+              </div>
             </div>
-            <div className="form-group">
-              <label>{t('settings.subscriptionStatus')}</label>
-              <p>{company.subscriptionStatus}</p>
-            </div>
-          </div>
+          )}
         </div>
       ) : null}
     </div>

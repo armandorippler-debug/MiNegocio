@@ -1,65 +1,44 @@
 import express from 'express'
 import cors from 'cors'
-import dotenv from 'dotenv'
-import companiesRouter from './routes/companies'
-import productsRouter from './routes/products'
-import usersRouter from './routes/users'
-import ordersRouter from './routes/orders'
-import quotesRouter from './routes/quotes'
-import customersRouter from './routes/customers'
-import categoriesRouter from './routes/categories'
-import rolesRouter from './routes/roles'
-import employeesRouter from './routes/employees'
-import plansRouter from './routes/plans'
-import subscriptionsRouter from './routes/subscriptions'
-import permissionsRouter from './routes/permissions'
-import {
-  COMPANIES, USERS, ROLES, EMPLOYEES, PLANS, COMPANY_PLANS, SUBSCRIPTIONS,
-  ACTIVITY_LOGS,
-} from '../../shared/mockData'
-import { companiesRepo, usersRepo, rolesRepo, employeesRepo, plansRepo, companyPlansRepo, subscriptionsRepo, activityLogsRepo } from './repositories/mockRepository'
-
-dotenv.config()
-
+import { auth, authenticate } from './middleware/auth.ts'
+import users from './routes/users.ts'
+import roles from './routes/roles.ts'
+import employees from './routes/employees.ts'
+import products from './routes/products.ts'
+import categories from './routes/categories.ts'
+import customers from './routes/customers.ts'
+import quotes from './routes/quotes.ts'
+import orders from './routes/orders.ts'
+import companies from './routes/companies.ts'
+import plans from './routes/plans.ts'
+import subscriptions from './routes/subscriptions.ts'
+import permissions from './routes/permissions.ts'
 const app = express()
-const PORT = process.env.PORT || 4000
-
-app.use(cors())
-app.use(express.json())
-
-app.use('/api/companies', companiesRouter)
-app.use('/api/products', productsRouter)
-app.use('/api/users', usersRouter)
-app.use('/api/orders', ordersRouter)
-app.use('/api/quotes', quotesRouter)
-app.use('/api/customers', customersRouter)
-app.use('/api/categories', categoriesRouter)
-app.use('/api/roles', rolesRouter)
-app.use('/api/employees', employeesRouter)
-app.use('/api/plans', plansRouter)
-app.use('/api/subscriptions', subscriptionsRouter)
-app.use('/api/permissions', permissionsRouter)
-
-app.get('/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'minenegocio-server' })
+const origins = ['http://127.0.0.1:3000', 'http://localhost:3000']
+app.use((req, res, next) => {
+  const origin = req.get('origin')
+  if (!['127.0.0.1', 'localhost'].includes(req.hostname) || (origin && !origins.includes(origin)))
+    return res.sendStatus(403)
+  res.set('Cache-Control', 'no-store')
+  next()
 })
-
-async function seed() {
-  await companiesRepo.seed(COMPANIES)
-  await usersRepo.seed(USERS)
-  await rolesRepo.seed(ROLES)
-  await employeesRepo.seed(EMPLOYEES)
-  await plansRepo.seed(PLANS)
-  await companyPlansRepo.seed(COMPANY_PLANS)
-  await subscriptionsRepo.seed(SUBSCRIPTIONS)
-  await activityLogsRepo.seed(ACTIVITY_LOGS)
-  console.log('Mock data seeded')
-}
-
-seed().catch(console.error)
-
-app.listen(PORT, () => {
-  console.log(`MiNegocio server running on port ${PORT}`)
-})
-
+app.use(cors({ origin: origins }), express.json())
+app.get('/health', (_req, res) => res.json({ status: 'ok' }))
+app.use('/api/auth', auth)
+app.use('/api', authenticate)
+for (const [name, router] of Object.entries({
+  users,
+  roles,
+  employees,
+  products,
+  categories,
+  customers,
+  quotes,
+  orders,
+  companies,
+  plans,
+  subscriptions,
+  permissions,
+}))
+  app.use('/api/' + name, router)
 export default app

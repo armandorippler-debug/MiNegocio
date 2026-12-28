@@ -1,63 +1,37 @@
-import { Router } from 'express'
-import { employeesRepo } from '../repositories/mockRepository'
-import { authMiddleware } from '../middleware/auth'
-import { rbacMiddleware } from '../middleware/rbac'
-import type { Employee } from '../../../shared/types'
-
-const router = Router()
-
-router.use(authMiddleware)
-
-router.get('/', async (req, res) => {
-  const companyId = String((req as any).companyId)
-  const employees = await employeesRepo.findAll({ companyId })
-  res.json(employees)
+import { revokeUser } from '../middleware/auth.ts'
+import { z } from 'zod'
+import { resource, text, language, status } from './resource.ts'
+import { allow } from '../middleware/rbac.ts'
+import { tenant } from '../repositories/mockRepository.ts'
+import type { Employee } from '../../../shared/types.ts'
+const fields = z.object({ language: language.default('es'), roleIds: z.array(text).default([]) }).strict()
+const router = resource<Employee>((db) => db.employees, {
+  permissions: ['users.view', 'users.create', 'users.edit', 'users.deactivate'],
+  create: fields.extend({ userId: text }).transform((data) => ({ ...data, status: 'active' as const })),
+  edit: fields.partial(),
+  validate: (db, user, data) =>
+    user.role === 'company_admin' &&
+    (!data.userId ||
+      (db.users.get(data.userId)?.role === 'employee' &&
+        !db.employees.list().some((e) => e.userId === data.userId))) &&
+    (!data.roleIds ||
+      (user.permissions.includes('permissions.configure') &&
+        data.roleIds.every((id) =>
+          db.roles.get(id)?.permissions.every((p) => user.permissions.includes(p)),
+        ))),
+  removable: (_, user, row) => {
+    if (user.role !== 'company_admin') return false
+    revokeUser(row.userId)
+    return true
+  },
 })
-
-router.post('/', rbacMiddleware('users.create'), async (req, res) => {
-  const companyId = (req as any).companyId
-  const employee = await employeesRepo.create({ ...req.body, companyId } as Omit<Employee, 'id' | 'createdAt' | 'updatedAt'>)
-  res.status(201).json(employee)
+router.patch('/:id/status', allow('users.deactivate'), (req, res) => {
+  if (req.user.role !== 'company_admin') return res.sendStatus(403)
+  const input = z.object({ status }).strict().safeParse(req.body)
+  if (!input.success) return res.sendStatus(400)
+  const row = tenant(req.user.companyId!).employees.update(String(req.params.id), input.data)
+  if (!row) return res.sendStatus(404)
+  if (row.status === 'inactive') revokeUser(row.userId)
+  res.json(row)
 })
-
-router.get('/:id', async (req, res) => {
-  const companyId = String((req as any).companyId)
-  const employee = await employeesRepo.findById(String(req.params.id))
-  if (!employee || employee.companyId !== companyId) {
-    return res.status(404).json({ error: 'Not found' })
-  }
-  res.json(employee)
-})
-
-router.put('/:id', rbacMiddleware('users.edit'), async (req, res) => {
-  const companyId = String((req as any).companyId)
-  const employee = await employeesRepo.findById(String(req.params.id))
-  if (!employee || employee.companyId !== companyId) {
-    return res.status(404).json({ error: 'Not found' })
-  }
-  const updated = await employeesRepo.update(String(req.params.id), req.body as Partial<Employee>)
-  res.json(updated)
-})
-
-router.patch('/:id/status', rbacMiddleware('users.edit'), async (req, res) => {
-  const companyId = String((req as any).companyId)
-  const employee = await employeesRepo.findById(String(req.params.id))
-  if (!employee || employee.companyId !== companyId) {
-    return res.status(404).json({ error: 'Not found' })
-  }
-  const { status } = req.body as { status: Employee['status'] }
-  const updated = await employeesRepo.update(String(req.params.id), { status })
-  res.json(updated)
-})
-
-router.delete('/:id', rbacMiddleware('users.deactivate'), async (req, res) => {
-  const companyId = String((req as any).companyId)
-  const employee = await employeesRepo.findById(String(req.params.id))
-  if (!employee || employee.companyId !== companyId) {
-    return res.status(404).json({ error: 'Not found' })
-  }
-  const deleted = await employeesRepo.delete(String(req.params.id))
-  res.json({ deleted })
-})
-
 export default router

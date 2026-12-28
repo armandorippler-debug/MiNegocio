@@ -12,6 +12,7 @@ export default defineConfig({
       overlay: false
     }
   },
+  preview: {host:'127.0.0.1'},
   clearScreen: false,
   test: {
     globals: true,

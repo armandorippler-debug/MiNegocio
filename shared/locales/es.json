@@ -4,6 +4,7 @@
     "tagline": "Tu negocio, a tu manera."
   },
   "common": {
+    "view": "Ver",
     "save": "Guardar",
     "cancel": "Cancelar",
     "delete": "Eliminar",
@@ -28,6 +29,7 @@
     "actions": "Acciones"
   },
   "auth": {
+    "unavailable": "Acceso no disponible en este entorno.",
     "login": "Iniciar sesión",
     "logout": "Cerrar sesión",
     "email": "Correo electrónico",
@@ -41,6 +43,7 @@
     "demoAccounts": "Cuentas de demostración"
   },
   "nav": {
+    "roles": "Funciones",
     "dashboard": "Panel",
     "products": "Productos",
     "customers": "Clientes",
@@ -63,12 +66,6 @@
     "domains": "Dominios",
     "modules": "Módulos",
     "audit": "Auditoría"
-  },
-  "roles": {
-    "super_admin": "Superadministrador",
-    "company_admin": "Administrador de empresa",
-    "employee": "Empleado",
-    "buyer": "Comprador"
   },
   "dashboard": {
     "title": "Panel Comercial",
@@ -121,6 +118,10 @@
     "loadError": "Error al cargar usuarios"
   },
   "roles": {
+    "super_admin": "Superadministrador",
+    "company_admin": "Administrador de empresa",
+    "employee": "Empleado",
+    "buyer": "Comprador",
     "title": "Roles",
     "name": "Nombre",
     "description": "Descripción",

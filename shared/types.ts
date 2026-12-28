@@ -1,3 +1,4 @@
+import type { Permission } from './permissions'
 export type Language = 'es' | 'pt-BR'
 
 export type Currency = 'PYG' | 'BRL' | 'USD'
@@ -74,7 +75,7 @@ export interface User {
   name: string
   phone: string
   status: 'active' | 'inactive'
-  permissions: string[]
+  permissions: Permission[]
   language: Language
   createdAt: string
   updatedAt: string
@@ -223,63 +224,7 @@ export interface ActivityLog {
   createdAt: string
 }
 
-export type Permission =
-  | 'dashboard.view'
-  | 'companies.view'
-  | 'companies.create'
-  | 'companies.edit'
-  | 'companies.suspend'
-  | 'companies.reactivate'
-  | 'users.view'
-  | 'users.create'
-  | 'users.edit'
-  | 'users.deactivate'
-  | 'roles.view'
-  | 'roles.create'
-  | 'roles.edit'
-  | 'roles.delete'
-  | 'permissions.view'
-  | 'permissions.configure'
-  | 'products.view'
-  | 'products.create'
-  | 'products.edit'
-  | 'products.delete'
-  | 'products.import'
-  | 'products.export'
-  | 'products.publish'
-  | 'categories.view'
-  | 'categories.create'
-  | 'categories.edit'
-  | 'categories.delete'
-  | 'customers.view'
-  | 'customers.create'
-  | 'customers.edit'
-  | 'customers.delete'
-  | 'orders.view'
-  | 'orders.create'
-  | 'orders.edit'
-  | 'orders.cancel'
-  | 'sales.view'
-  | 'sales.create'
-  | 'quotes.view'
-  | 'quotes.create'
-  | 'quotes.edit'
-  | 'quotes.approve'
-  | 'finance.view'
-  | 'reports.view'
-  | 'settings.view'
-  | 'settings.edit'
-  | 'subscription.view'
-  | 'subscription.manage'
-  | 'costPrice.view'
-  | 'margin.view'
-  | 'salePrice.edit'
-  | 'discount.apply'
-  | 'discount.limit.set'
-  | 'commissions.view'
-  | 'otherEmployeesSales.view'
-  | 'stock.move'
-  | 'inventory.manage'
+export type { Permission }
 
 export interface Role {
   id: string

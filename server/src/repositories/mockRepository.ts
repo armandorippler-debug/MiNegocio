@@ -1,73 +1,123 @@
-import type { Company, User, Product, Category, Customer, Order, Quote, Plan, ActivityLog, Role, Employee, CompanyPlan, Subscription } from '../../../shared/types'
+import { randomUUID } from 'node:crypto'
+import type {
+  User,
+  Company,
+  Employee,
+  Role,
+  Product,
+  Customer,
+  Order,
+  Quote,
+  Category,
+  Plan,
+  Subscription,
+  ActivityLog,
+  CompanyPlan,
+} from '../../../shared/types.ts'
 
-export interface Repository<T, Id = string> {
-  findById(id: Id): Promise<T | null>
-  findAll(filter?: Record<string, unknown>): Promise<T[]>
-  create(data: Omit<T, 'id' | 'createdAt' | 'updatedAt'>): Promise<T>
-  update(id: Id, data: Partial<T>): Promise<T | null>
-  delete(id: Id): Promise<boolean>
-}
-
-export class MockRepository<T extends { id: string }> implements Repository<T> {
-  private items: Map<string, T> = new Map()
-
-  async findById(id: string): Promise<T | null> {
-    return this.items.get(id) ?? null
+type Row = { id: string; createdAt: string; updatedAt: string }
+type New<T> = Omit<T, keyof Row | 'companyId'>
+class Repository<T extends Row> {
+  private rows = new Map<string, T>()
+  seed(items: T[]) {
+    for (const item of items) this.rows.set(item.id, structuredClone(item))
   }
-
-  async findAll(filter?: Record<string, unknown>): Promise<T[]> {
-    let items = Array.from(this.items.values())
-    if (filter) {
-      items = items.filter((item) => {
-        return Object.entries(filter).every(([key, value]) => {
-          return (item as Record<string, unknown>)[key] === value
-        })
-      })
-    }
-    return items
+  get(id: string) {
+    return structuredClone(this.rows.get(id))
   }
-
-  async create(data: Omit<T, 'id' | 'createdAt' | 'updatedAt'>): Promise<T> {
-    const id = crypto.randomUUID()
+  list() {
+    return structuredClone([...this.rows.values()])
+  }
+  create(data: Omit<T, keyof Row>) {
     const now = new Date().toISOString()
-    const item = { ...data, id, createdAt: now, updatedAt: now } as unknown as T
-    this.items.set(id, item)
+    const item = { ...data, id: randomUUID(), createdAt: now, updatedAt: now } as T
+    this.seed([item])
     return item
   }
-
-  async update(id: string, data: Partial<T>): Promise<T | null> {
-    const existing = this.items.get(id)
-    if (!existing) return null
-    const updated = { ...existing, ...data, updatedAt: new Date().toISOString() }
-    this.items.set(id, updated)
+  update(id: string, patch: Partial<New<T>>) {
+    const item = this.get(id)
+    if (!item) return
+    const updated = { ...item, ...patch, id, createdAt: item.createdAt, updatedAt: new Date().toISOString() }
+    if ('companyId' in item) Object.assign(updated, { companyId: item.companyId })
+    this.seed([updated])
     return updated
   }
-
-  async delete(id: string): Promise<boolean> {
-    return this.items.delete(id)
-  }
-
-  async seed(items: T[]): Promise<void> {
-    for (const item of items) {
-      this.items.set(item.id, item)
-    }
-  }
-
-  async clear(): Promise<void> {
-    this.items.clear()
+  delete(id: string) {
+    return this.rows.delete(id)
   }
 }
 
-export const companiesRepo = new MockRepository<Company>()
-export const usersRepo = new MockRepository<User>()
-export const productsRepo = new MockRepository<Product>()
-export const categoriesRepo = new MockRepository<Category>()
-export const customersRepo = new MockRepository<Customer>()
-export const ordersRepo = new MockRepository<Order>()
-export const quotesRepo = new MockRepository<Quote>()
-export const plansRepo = new MockRepository<Plan>()
-export const activityLogsRepo = new MockRepository<ActivityLog>()
-export const rolesRepo = new MockRepository<Role>()
-export const employeesRepo = new MockRepository<Employee>()
-export const companyPlansRepo = new MockRepository<CompanyPlan>()
-export const subscriptionsRepo = new MockRepository<Subscription>()
+class TenantRepository<T extends Row & { companyId: string | null }> {
+  private data = new Repository<T>()
+  seed(items: T[]) {
+    this.data.seed(items)
+  }
+  forCompany(companyId: string) {
+    if (!companyId) throw Error('Missing tenant')
+    const list = () => this.data.list().filter((x) => x.companyId === companyId)
+    const get = (id: string) => {
+      const row = this.data.get(id)
+      return row?.companyId === companyId ? row : undefined
+    }
+    return {
+      list,
+      get,
+      create: (data: New<T>) => this.data.create({ ...data, companyId } as Omit<T, keyof Row>),
+      update: (id: string, patch: Partial<New<T>>) => (get(id) ? this.data.update(id, patch) : undefined),
+      delete: (id: string) => !!get(id) && this.data.delete(id),
+    }
+  }
+}
+const companyRows = new Repository<Company>()
+export const companies = {
+  get: (id: string) => companyRows.get(id),
+  list: () => companyRows.list(),
+  create: (data: New<Company>) => companyRows.create(data),
+  update: (id: string, data: Partial<New<Company>>) => companyRows.update(id, data),
+  forCompany: (companyId: string) => ({
+    get: (id: string) => (id === companyId ? companyRows.get(id) : undefined),
+    update: (id: string, data: Partial<New<Company>>) =>
+      id === companyId ? companyRows.update(id, data) : undefined,
+  }),
+}
+export const plans = new Repository<Plan>()
+export const platformUsers = new Repository<User>()
+const users = new TenantRepository<User>(),
+  employees = new TenantRepository<Employee>(),
+  roles = new TenantRepository<Role>()
+const customers = new TenantRepository<Customer>(),
+  products = new TenantRepository<Product>(),
+  categories = new TenantRepository<Category>()
+const orders = new TenantRepository<Order>(),
+  quotes = new TenantRepository<Quote>(),
+  subscriptions = new TenantRepository<Subscription>()
+const companyPlans = new TenantRepository<CompanyPlan>()
+const activityLogs = new TenantRepository<ActivityLog & { updatedAt: string }>()
+export function tenant(id: string) {
+  return {
+    users: users.forCompany(id),
+    employees: employees.forCompany(id),
+    roles: roles.forCompany(id),
+    customers: customers.forCompany(id),
+    products: products.forCompany(id),
+    categories: categories.forCompany(id),
+    orders: orders.forCompany(id),
+    quotes: quotes.forCompany(id),
+    subscriptions: subscriptions.forCompany(id),
+    companyPlans: companyPlans.forCompany(id),
+    activityLogs: activityLogs.forCompany(id),
+  }
+}
+export function seed(mock: typeof import('../../../shared/mockData.ts')) {
+  companyRows.seed(mock.COMPANIES)
+  plans.seed(mock.PLANS)
+  platformUsers.seed(mock.USERS.filter((u) => u.role === 'super_admin'))
+  users.seed(mock.USERS.filter((u) => u.companyId))
+  employees.seed(
+    mock.EMPLOYEES.filter((e) => mock.USERS.some((u) => u.id === e.userId && u.role === 'employee')),
+  )
+  roles.seed(mock.ROLES)
+  subscriptions.seed(mock.SUBSCRIPTIONS)
+  companyPlans.seed(mock.COMPANY_PLANS)
+  activityLogs.seed(mock.ACTIVITY_LOGS.map((log) => ({ ...log, updatedAt: log.createdAt })))
+}

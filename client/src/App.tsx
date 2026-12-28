@@ -25,7 +25,7 @@ import SettingsPage from './pages/SettingsPage'
 import ProtectedRoute from './components/auth/ProtectedRoute'
 
 const App: React.FC = () => {
-  const { loading: authLoading, user } = useAuth()
+  const { loading: authLoading } = useAuth()
   const { t } = useI18n()
 
   if (authLoading) {
@@ -36,27 +36,31 @@ const App: React.FC = () => {
     )
   }
 
-  // Redirect after login based on role
-  if (user && !authLoading) {
-    if (user.role === 'super_admin' && window.location.pathname === '/dashboard') {
-      return <Navigate to="/superadmin" replace />
-    }
-    if (user.role === 'buyer' && window.location.pathname === '/dashboard') {
-      return <Navigate to="/store" replace />
-    }
-  }
-
   return (
     <Routes>
       {/* Public routes */}
-      <Route path="/" element={<PublicLayout><LandingPage /></PublicLayout>} />
-      <Route path="/login" element={<AuthLayout><LoginPage /></AuthLayout>} />
+      <Route
+        path="/"
+        element={
+          <PublicLayout>
+            <LandingPage />
+          </PublicLayout>
+        }
+      />
+      <Route
+        path="/login"
+        element={
+          <AuthLayout>
+            <LoginPage />
+          </AuthLayout>
+        }
+      />
 
       {/* Superadmin routes */}
       <Route
         path="/superadmin"
         element={
-          <ProtectedRoute allowedRoles={['super_admin']}>
+          <ProtectedRoute>
             <SuperAdminLayout>
               <SuperAdminDashboard />
             </SuperAdminLayout>
@@ -66,7 +70,7 @@ const App: React.FC = () => {
       <Route
         path="/superadmin/companies"
         element={
-          <ProtectedRoute allowedRoles={['super_admin']}>
+          <ProtectedRoute>
             <SuperAdminLayout>
               <CompaniesPage />
             </SuperAdminLayout>
@@ -76,9 +80,11 @@ const App: React.FC = () => {
       <Route
         path="/superadmin/plans"
         element={
-          <ProtectedRoute allowedRoles={['super_admin']}>
+          <ProtectedRoute>
             <SuperAdminLayout>
-              <div className="dashboard-page"><h1>{t('plans.title')}</h1></div>
+              <div className="dashboard-page">
+                <h1>{t('plans.title')}</h1>
+              </div>
             </SuperAdminLayout>
           </ProtectedRoute>
         }
@@ -86,9 +92,11 @@ const App: React.FC = () => {
       <Route
         path="/superadmin/subscriptions"
         element={
-          <ProtectedRoute allowedRoles={['super_admin']}>
+          <ProtectedRoute>
             <SuperAdminLayout>
-              <div className="dashboard-page"><h1>{t('subscriptions.title')}</h1></div>
+              <div className="dashboard-page">
+                <h1>{t('subscriptions.title')}</h1>
+              </div>
             </SuperAdminLayout>
           </ProtectedRoute>
         }
@@ -96,9 +104,11 @@ const App: React.FC = () => {
       <Route
         path="/superadmin/domains"
         element={
-          <ProtectedRoute allowedRoles={['super_admin']}>
+          <ProtectedRoute>
             <SuperAdminLayout>
-              <div className="dashboard-page"><h1>{t('superadmin.domains')}</h1></div>
+              <div className="dashboard-page">
+                <h1>{t('superadmin.domains')}</h1>
+              </div>
             </SuperAdminLayout>
           </ProtectedRoute>
         }
@@ -106,9 +116,11 @@ const App: React.FC = () => {
       <Route
         path="/superadmin/modules"
         element={
-          <ProtectedRoute allowedRoles={['super_admin']}>
+          <ProtectedRoute>
             <SuperAdminLayout>
-              <div className="dashboard-page"><h1>{t('superadmin.modules')}</h1></div>
+              <div className="dashboard-page">
+                <h1>{t('superadmin.modules')}</h1>
+              </div>
             </SuperAdminLayout>
           </ProtectedRoute>
         }
@@ -116,9 +128,11 @@ const App: React.FC = () => {
       <Route
         path="/superadmin/audit"
         element={
-          <ProtectedRoute allowedRoles={['super_admin']}>
+          <ProtectedRoute>
             <SuperAdminLayout>
-              <div className="dashboard-page"><h1>{t('superadmin.audit')}</h1></div>
+              <div className="dashboard-page">
+                <h1>{t('superadmin.audit')}</h1>
+              </div>
             </SuperAdminLayout>
           </ProtectedRoute>
         }
@@ -128,7 +142,7 @@ const App: React.FC = () => {
       <Route
         path="/dashboard"
         element={
-          <ProtectedRoute allowedRoles={[]}>
+          <ProtectedRoute>
             <AdminLayout>
               <DashboardPage />
             </AdminLayout>
@@ -138,7 +152,7 @@ const App: React.FC = () => {
       <Route
         path="/companies"
         element={
-          <ProtectedRoute allowedRoles={[]}>
+          <ProtectedRoute>
             <AdminLayout>
               <CompaniesPage />
             </AdminLayout>
@@ -148,7 +162,7 @@ const App: React.FC = () => {
       <Route
         path="/users"
         element={
-          <ProtectedRoute allowedRoles={[]}>
+          <ProtectedRoute>
             <AdminLayout>
               <UsersPage />
             </AdminLayout>
@@ -158,7 +172,7 @@ const App: React.FC = () => {
       <Route
         path="/roles"
         element={
-          <ProtectedRoute allowedRoles={[]}>
+          <ProtectedRoute>
             <AdminLayout>
               <RolesPage />
             </AdminLayout>
@@ -168,7 +182,7 @@ const App: React.FC = () => {
       <Route
         path="/permissions"
         element={
-          <ProtectedRoute allowedRoles={[]}>
+          <ProtectedRoute>
             <AdminLayout>
               <PermissionsPage />
             </AdminLayout>
@@ -178,7 +192,7 @@ const App: React.FC = () => {
       <Route
         path="/settings"
         element={
-          <ProtectedRoute allowedRoles={[]}>
+          <ProtectedRoute>
             <AdminLayout>
               <SettingsPage />
             </AdminLayout>
@@ -190,7 +204,7 @@ const App: React.FC = () => {
       <Route
         path="/store"
         element={
-          <ProtectedRoute allowedRoles={['buyer']}>
+          <ProtectedRoute>
             <AdminLayout>
               <StorePage />
             </AdminLayout>

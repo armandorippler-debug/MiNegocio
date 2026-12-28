@@ -1,38 +1,27 @@
-import { Router } from 'express'
-import { quotesRepo } from '../repositories/mockRepository'
-import { authMiddleware, tenantMiddleware } from '../middleware/auth'
-import { rbacMiddleware } from '../middleware/rbac'
-import type { Quote } from '../../../shared/types'
-
-const router = Router()
-
-router.use(authMiddleware)
-router.use(tenantMiddleware)
-
-router.get('/', async (req, res) => {
-  const companyId = String((req as any).companyId)
-  const quotes = await quotesRepo.findAll({ companyId })
-  res.json(quotes)
+import { z } from 'zod'
+import { resource, text } from './resource.ts'
+import type { Quote } from '../../../shared/types.ts'
+const fields = z
+  .object({
+    customerId: text,
+    validUntil: z
+      .string()
+      .datetime()
+      .default(() => new Date().toISOString()),
+  })
+  .strict()
+export default resource<Quote>((db) => db.quotes, {
+  permissions: ['quotes.view', 'quotes.create', 'quotes.edit'],
+  create: fields.transform((data) => ({
+    ...data,
+    sellerId: '',
+    status: 'draft' as const,
+    items: [],
+    total: 0,
+    convertedToOrderId: null,
+  })),
+  edit: fields.partial(),
+  prepare: (data, user) => ({ ...data, sellerId: user.id }),
+  visible: (row, user) => row.sellerId === user.id || user.permissions.includes('otherEmployeesSales.view'),
+  validate: (db, _, data) => !data.customerId || !!db.customers.get(data.customerId),
 })
-
-router.post('/', rbacMiddleware('quotes.write'), async (req, res) => {
-  const companyId = (req as any).companyId
-  const quote = await quotesRepo.create({ ...req.body, companyId } as Omit<Quote, 'id' | 'createdAt' | 'updatedAt'>)
-  res.status(201).json(quote)
-})
-
-router.get('/:id', async (req, res) => {
-  const companyId = String((req as any).companyId)
-  const quote = await quotesRepo.findById(String(req.params.id))
-  if (!quote || (quote as unknown as Record<string, unknown>).companyId !== companyId) {
-    return res.status(404).json({ error: 'Not found' })
-  }
-  res.json(quote)
-})
-
-router.put('/:id', rbacMiddleware('quotes.write'), async (req, res) => {
-  const quote = await quotesRepo.update(String(req.params.id), req.body as Partial<Quote>)
-  res.json(quote)
-})
-
-export default router

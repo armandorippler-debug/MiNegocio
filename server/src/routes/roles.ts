@@ -1,52 +1,27 @@
-import { Router } from 'express'
-import { rolesRepo } from '../repositories/mockRepository'
-import { authMiddleware } from '../middleware/auth'
-import { rbacMiddleware } from '../middleware/rbac'
-import type { Role } from '../../../shared/types'
-
-const router = Router()
-
-router.use(authMiddleware)
-
-router.get('/', async (req, res) => {
-  const companyId = String((req as any).companyId)
-  const roles = await rolesRepo.findAll({ companyId })
-  res.json(roles)
+import { z } from 'zod'
+import { resource, text } from './resource.ts'
+import { isPermission, platformOnly } from '../../../shared/permissions.ts'
+import type { Role } from '../../../shared/types.ts'
+const fields = z
+  .object({
+    name: text,
+    description: z.string().default(''),
+    permissions: z.array(z.string().refine(isPermission)).default([]),
+  })
+  .strict()
+export default resource<Role>((db) => db.roles, {
+  permissions: ['roles.view', 'roles.create', 'roles.edit', 'roles.delete'],
+  create: fields.transform((data) => ({ ...data, isSystem: false })),
+  edit: fields.partial(),
+  validate: (_, user, data, current) =>
+    user.role === 'company_admin' &&
+    !current?.isSystem &&
+    (!data.permissions || user.permissions.includes('permissions.configure')) &&
+    [...(current?.permissions ?? []), ...(data.permissions ?? [])].every(
+      (p) => user.permissions.includes(p) && !platformOnly.includes(p),
+    ),
+  removable: (db, user, row) =>
+    user.role === 'company_admin' &&
+    !row.isSystem &&
+    !db.employees.list().some((e) => e.roleIds.includes(row.id)),
 })
-
-router.post('/', rbacMiddleware('roles.create'), async (req, res) => {
-  const companyId = (req as any).companyId
-  const role = await rolesRepo.create({ ...req.body, companyId } as Omit<Role, 'id' | 'createdAt' | 'updatedAt'>)
-  res.status(201).json(role)
-})
-
-router.get('/:id', async (req, res) => {
-  const companyId = String((req as any).companyId)
-  const role = await rolesRepo.findById(String(req.params.id))
-  if (!role || role.companyId !== companyId) {
-    return res.status(404).json({ error: 'Not found' })
-  }
-  res.json(role)
-})
-
-router.put('/:id', rbacMiddleware('roles.edit'), async (req, res) => {
-  const companyId = String((req as any).companyId)
-  const role = await rolesRepo.findById(String(req.params.id))
-  if (!role || role.companyId !== companyId) {
-    return res.status(404).json({ error: 'Not found' })
-  }
-  const updated = await rolesRepo.update(String(req.params.id), req.body as Partial<Role>)
-  res.json(updated)
-})
-
-router.delete('/:id', rbacMiddleware('roles.delete'), async (req, res) => {
-  const companyId = String((req as any).companyId)
-  const role = await rolesRepo.findById(String(req.params.id))
-  if (!role || role.companyId !== companyId) {
-    return res.status(404).json({ error: 'Not found' })
-  }
-  const deleted = await rolesRepo.delete(String(req.params.id))
-  res.json({ deleted })
-})
-
-export default router
