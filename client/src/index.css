@@ -252,57 +252,6 @@ button {
   border-color: var(--color-primary);
 }
 
-.landing-page {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-
-.landing-header {
-  padding: var(--space-8) var(--space-4);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.landing-header h1 {
-  font-size: var(--text-3xl);
-  font-weight: 700;
-}
-
-.landing-header p {
-  color: var(--color-text-secondary);
-  margin-top: var(--space-1);
-}
-
-.landing-header nav {
-  margin-top: var(--space-4);
-}
-
-.landing-header a {
-  font-size: var(--text-sm);
-  color: var(--color-primary);
-}
-
-.landing-main {
-  flex: 1;
-  padding: var(--space-8) var(--space-4);
-}
-
-.hero {
-  max-width: 800px;
-  margin: 0 auto;
-  text-align: center;
-}
-
-.hero h2 {
-  font-size: var(--text-2xl);
-  margin-bottom: var(--space-4);
-}
-
-.hero p {
-  color: var(--color-text-secondary);
-  font-size: var(--text-lg);
-}
-
 .dashboard-page {
   padding: var(--space-6);
 }

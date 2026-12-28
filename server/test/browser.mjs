@@ -93,7 +93,42 @@ try {
     await send('Page.navigate', { url: 'http://127.0.0.1:' + port + path })
     await sleep(200)
   }
-  await go('/login')
+  await go('/')
+  await wait("document.querySelector('.mn-shop') && document.documentElement.lang==='es'")
+  await evaluate(
+    "document.querySelector('.mn-language select').value='pt-BR'; document.querySelector('.mn-language select').dispatchEvent(new Event('change',{bubbles:true}))",
+  )
+  await wait(
+    "document.documentElement.lang==='pt-BR' && document.querySelector('h1').innerText.includes('Seu negócio')",
+  )
+  for (const [width, height] of [
+    [1280, 900],
+    [390, 844],
+    [320, 700],
+  ]) {
+    await send('Emulation.setDeviceMetricsOverride', {
+      width,
+      height,
+      deviceScaleFactor: 0.72,
+      mobile: false,
+    })
+    await sleep(150)
+    await wait('document.documentElement.scrollWidth<=innerWidth')
+  }
+  await evaluate(
+    "document.querySelectorAll('.mn-picker button')[1].click();document.querySelector('.mn-menu').click()",
+  )
+  await wait(
+    "document.querySelectorAll('.mn-picker button')[1].ariaPressed==='true' && !!document.querySelector('nav.is-open')",
+  )
+  await evaluate(
+    "document.querySelector('.mn-nav nav a:last-child').click();document.querySelector('summary').click()",
+  )
+  await wait("location.hash==='#faq' && !!document.querySelector('details[open]')")
+  await send('Emulation.clearDeviceMetricsOverride')
+  await evaluate("document.querySelector('.mn-primary').click()")
+  await wait("location.pathname==='/login'")
+  console.log('Landing page desktop, mobile, language, colors, navigation and FAQ OK')
   await wait("document.querySelectorAll('.btn-demo').length===11")
   await evaluate(
     "document.querySelector('[name=email]').value='admin@minenegocio.com';document.querySelector('[name=password]').value='wrong';document.querySelector('form').requestSubmit()",
