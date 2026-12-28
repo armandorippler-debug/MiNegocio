@@ -22,7 +22,10 @@
     "language": "Idioma",
     "theme": "Tema",
     "light": "Claro",
-    "dark": "Escuro"
+    "dark": "Escuro",
+    "yes": "Sim",
+    "no": "Não",
+    "actions": "Ações"
   },
   "auth": {
     "login": "Entrar",
@@ -79,5 +82,96 @@
     "PYG": "Guaraní paraguaio",
     "BRL": "Real brasileiro",
     "USD": "Dólar americano"
+  },
+  "companies": {
+    "title": "Empresas",
+    "name": "Nome",
+    "country": "País",
+    "currency": "Moeda",
+    "status": "Status",
+    "plan": "Plano",
+    "create": "Criar empresa",
+    "view": "Ver",
+    "edit": "Editar",
+    "suspend": "Suspender",
+    "reactivate": "Reativar",
+    "loadError": "Erro ao carregar empresas"
+  },
+  "users": {
+    "title": "Usuários",
+    "name": "Nome",
+    "email": "E-mail",
+    "role": "Função",
+    "status": "Status",
+    "create": "Criar usuário",
+    "view": "Ver",
+    "edit": "Editar",
+    "deactivate": "Desativar",
+    "loadError": "Erro ao carregar usuários"
+  },
+  "roles": {
+    "title": "Funções",
+    "name": "Nome",
+    "description": "Descrição",
+    "permissions": "Permissões",
+    "system": "Sistema",
+    "create": "Criar função",
+    "view": "Ver",
+    "edit": "Editar",
+    "delete": "Excluir",
+    "loadError": "Erro ao carregar funções"
+  },
+  "permissions": {
+    "title": "Permissões",
+    "loadError": "Erro ao carregar permissões"
+  },
+  "settings": {
+    "title": "Configurações",
+    "companyInfo": "Informações comerciais",
+    "regionalSettings": "Configurações regionais",
+    "subscription": "Assinatura",
+    "name": "Nome comercial",
+    "legalName": "Razão social",
+    "taxId": "Identificação fiscal",
+    "country": "País",
+    "email": "E-mail",
+    "phone": "Telefone",
+    "language": "Idioma",
+    "currency": "Moeda",
+    "timezone": "Fuso horário",
+    "plan": "Plano",
+    "subscriptionStatus": "Status da assinatura",
+    "loadError": "Erro ao carregar configurações"
+  },
+  "employees": {
+    "title": "Funcionários",
+    "name": "Nome",
+    "email": "E-mail",
+    "role": "Função",
+    "status": "Status",
+    "language": "Idioma",
+    "create": "Criar funcionário",
+    "view": "Ver",
+    "edit": "Editar",
+    "deactivate": "Desativar",
+    "activate": "Ativar"
+  },
+  "plans": {
+    "title": "Planos",
+    "name": "Nome",
+    "price": "Preço",
+    "currency": "Moeda",
+    "features": "Recursos",
+    "active": "Ativo"
+  },
+  "subscriptions": {
+    "title": "Assinatura",
+    "status": "Status",
+    "startDate": "Data de início",
+    "endDate": "Data de fim",
+    "renewalDate": "Data de renovação",
+    "storageUsed": "Armazenamento usado",
+    "productsCount": "Produtos",
+    "usersCount": "Usuários"
   }
 }

@@ -22,7 +22,10 @@
     "language": "Idioma",
     "theme": "Tema",
     "light": "Claro",
-    "dark": "Oscuro"
+    "dark": "Oscuro",
+    "yes": "Sí",
+    "no": "No",
+    "actions": "Acciones"
   },
   "auth": {
     "login": "Iniciar sesión",
@@ -79,5 +82,101 @@
     "PYG": "Guaraní paraguayo",
     "BRL": "Real brasileño",
     "USD": "Dólar estadounidense"
+  },
+  "companies": {
+    "title": "Empresas",
+    "name": "Nombre",
+    "country": "País",
+    "currency": "Moneda",
+    "status": "Estado",
+    "plan": "Plan",
+    "create": "Crear empresa",
+    "view": "Ver",
+    "edit": "Editar",
+    "suspend": "Suspender",
+    "reactivate": "Reactivar",
+    "loadError": "Error al cargar empresas"
+  },
+  "users": {
+    "title": "Usuarios",
+    "name": "Nombre",
+    "email": "Correo electrónico",
+    "role": "Rol",
+    "status": "Estado",
+    "create": "Crear usuario",
+    "view": "Ver",
+    "edit": "Editar",
+    "deactivate": "Desactivar",
+    "loadError": "Error al cargar usuarios"
+  },
+  "roles": {
+    "title": "Roles",
+    "name": "Nombre",
+    "description": "Descripción",
+    "permissions": "Permisos",
+    "system": "Sistema",
+    "create": "Crear rol",
+    "view": "Ver",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "loadError": "Error al cargar roles"
+  },
+  "permissions": {
+    "title": "Permisos",
+    "loadError": "Error al cargar permisos"
+  },
+  "settings": {
+    "title": "Configuración",
+    "companyInfo": "Información comercial",
+    "regionalSettings": "Configuración regional",
+    "subscription": "Suscripción",
+    "name": "Nombre comercial",
+    "legalName": "Razón social",
+    "taxId": "Identificación fiscal",
+    "country": "País",
+    "email": "Correo electrónico",
+    "phone": "Teléfono",
+    "language": "Idioma",
+    "currency": "Moneda",
+    "timezone": "Zona horaria",
+    "plan": "Plan",
+    "subscriptionStatus": "Estado de suscripción",
+    "loadError": "Error al cargar configuración"
+  },
+  "employees": {
+    "title": "Empleados",
+    "name": "Nombre",
+    "email": "Correo electrónico",
+    "role": "Rol",
+    "status": "Estado",
+    "language": "Idioma",
+    "create": "Crear empleado",
+    "view": "Ver",
+    "edit": "Editar",
+    "deactivate": "Desactivar",
+    "activate": "Activar"
+  },
+  "plans": {
+    "title": "Planes",
+    "name": "Nombre",
+    "price": "Precio",
+    "currency": "Moneda",
+    "features": "Características",
+    "active": "Activo"
+  },
+  "subscriptions": {
+    "title": "Suscripción",
+    "status": "Estado",
+    "startDate": "Fecha de inicio",
+    "endDate": "Fecha de fin",
+    "renewalDate": "Fecha de renovación",
+    "storageUsed": "Almacenamiento usado",
+    "productsCount": "Productos",
+    "usersCount": "Usuarios"
+  },
+  "common": {
+    "yes": "Sí",
+    "no": "No",
+    "actions": "Acciones"
   }
 }

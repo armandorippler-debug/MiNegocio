@@ -21,13 +21,29 @@
 - [x] Autenticação simulada
 - [x] Páginas iniciais dos ambientes previstos
 
-## Fase 02 — Módulos core (pendente de autorização)
+## Fase 02 — Módulos core (concluída)
 
-- Autenticação e perfis de usuário (implementação completa)
-- Gestão de empresas e planos (superadmin)
-- Gestão de produtos, categorias, estoque
-- Gestão de clientes e funcionários
-- Orçamentos e pedidos (balcão e externa)
+- [x] Autenticação simulada funcional (login, logout, persistência de sessão, redirecionamento)
+- [x] Contas de demonstração para todos os perfis (superadmin, admin empresa, gerente, vendedor, caixa, estoquista, financeiro, comprador)
+- [x] Seletor de contas de demonstração (apenas em desenvolvimento)
+- [x] Painel do superadministrador (dashboard, cadastro/listagem/edição de empresas, ativação/suspensão/reativação)
+- [x] Gerenciamento de planos e assinaturas simulados
+- [x] Controle de limites de armazenamento, produtos e usuários
+- [x] Controle de módulos habilitados por empresa
+- [x] Cadastro de empresas com dados completos (nome, razão social, logotipo, identificação fiscal, país, endereço, telefone, WhatsApp, e-mail, idioma, moeda, fuso horário, domínio, subdomínio, plano, status, limites, administrador responsável)
+- [x] Preenchimento automático de configurações regionais por país (Paraguai e Brasil)
+- [x] Painel administrativo da empresa (navegação para todos os módulos previstos no roadmap)
+- [x] Gerenciamento de funcionários (cadastro, pesquisa, edição, ativação/desativação, associação de funções, idioma individual)
+- [x] Funções personalizáveis (gerente, vendedor, caixa, estoquista, financeiro, atendimento, gerenciador de catálogo)
+- [x] Um funcionário pode possuir uma ou mais funções
+- [x] Permissões granulares RBAC por módulo e operação
+- [x] Interface visual de configuração de permissões (módulos e caixas de seleção)
+- [x] Princípio do menor privilégio (impedir elevação de privilégios)
+- [x] Perfil do comprador (estrutura inicial: cadastro, login, perfil, endereços, pedidos, favoritos)
+- [x] Configurações gerais da empresa (informações comerciais, identidade visual, regional, idioma/moeda, funcionários/permissões, plano/assinatura, armazenamento, módulos)
+- [x] Segurança multi-tenant (isolamento de dados, validação de companyId, proteção contra elevação de privilégios, restrição de empresas suspensas)
+- [x] Interface em espanhol e português brasileiro
+- [x] Dados simulados: duas empresas independentes (PY cosméticos/farmacêuticos, BR outro segmento)
 
 ## Fase 03 — Loja virtual White Label e personalização (planejado)
 

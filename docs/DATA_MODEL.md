@@ -146,3 +146,45 @@ Todas as coleções pertencem a uma empresa (`companyId`). O isolamento é impos
 - entityId: string
 - metadata: object | null
 - createdAt: date
+
+### Role (Papel)
+- id: string
+- companyId: string
+- name: string
+- description: string
+- permissions: string[] (permissões granulares por módulo e operação)
+- isSystem: boolean (papel pré-definido pelo sistema)
+- createdAt, updatedAt
+
+### Employee (Funcionário)
+- id: string
+- companyId: string
+- userId: string (referência ao User)
+- roleIds: string[] (um funcionário pode ter múltiplos papéis)
+- status: active | inactive
+- language: es | pt-BR (preferência individual de idioma)
+- createdAt, updatedAt
+
+### CompanyPlan (Plano contratado)
+- id: string
+- companyId: string
+- planId: string (referência ao Plan)
+- startDate: string
+- endDate: string
+- renewalDate: string
+- status: active | expired | cancelled
+- createdAt, updatedAt
+
+### Subscription (Assinatura)
+- id: string
+- companyId: string
+- planId: string
+- status: active | suspended | cancelled | expired
+- startDate: string
+- endDate: string
+- renewalDate: string
+- storageUsed: number
+- productsCount: number
+- usersCount: number
+- modulesEnabled: string[]
+- createdAt, updatedAt

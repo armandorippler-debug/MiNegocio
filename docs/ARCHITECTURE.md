@@ -29,27 +29,30 @@ Plataforma SaaS White Label multi-tenant com código-fonte único e infraestrutu
 ### 2. API (Backend)
 
 - Node.js + Express + TypeScript
-- Rotas REST organizadas por domínio (empresa, produto, pedido, usuário, etc.)
-- Middleware de autenticação (Firebase Auth)
-- Middleware de isolamento multi-tenant (injeção de `companyId`)
+- Rotas REST organizadas por domínio (empresa, produto, pedido, usuário, papel, permissão, assinatura, etc.)
+- Middleware de autenticação simulada (desenvolvimento) / Firebase Auth (produção)
+- Middleware de isolamento multi-tenant (injeção e validação de `companyId`)
 - Middleware de autorização RBAC com permissões granulares
+- Middleware de status da empresa e limites de plano
 - Validação de entrada com Zod
 - Camada de acesso a dados substituível
 
 ### 3. Dados
 
-- Firestore como banco de dados principal
+- Firestore como banco de dados principal (produção)
 - Firebase Storage para arquivos (imagens, documentos), organizados por empresa/produto/variante
-- Firebase Auth para autenticação
+- Firebase Auth para autenticação (produção)
+- Camada mock para desenvolvimento e testes (Fase 01 e 02)
 - Estrutura de coleções por empresa com isolamento via `companyId`
 - Registros temporais armazenados em UTC
 
-### 4. Camada de acesso a dados (Repository)
+### Novas entidades na Fase 02
 
-- Interface definida no `shared/`
-- Implementação mock para desenvolvimento inicial
-- Implementação real com Firestore para produção
-- Permite substituição sem impacto nas regras de negócio
+- **Role (Papel):** funções personalizáveis por empresa com permissões granulares
+- **Employee (Funcionário):** associação usuário → empresa → papéis, com status e idioma individual
+- **CompanyPlan:** plano contratado por empresa com datas de vigência
+- **Subscription:** assinatura ativa com consumo de recursos e módulos habilitados
+- **DemoAccount:** contas de demonstração apenas em ambiente de desenvolvimento
 
 ## Isolamento multi-tenant
 

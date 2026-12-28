@@ -12,6 +12,11 @@ import AdminLayout from './layouts/AdminLayout'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
+import CompaniesPage from './pages/CompaniesPage'
+import UsersPage from './pages/UsersPage'
+import RolesPage from './pages/RolesPage'
+import PermissionsPage from './pages/PermissionsPage'
+import SettingsPage from './pages/SettingsPage'
 
 // Components
 import ProtectedRoute from './components/auth/ProtectedRoute'
@@ -30,17 +35,65 @@ const App: React.FC = () => {
 
   return (
     <Routes>
-      {/* Public routes */}
-      <Route path="/" element={<PublicLayout><LandingPage /></PublicLayout>} />
+      {/* Public routes */}      <Route path="/" element={<PublicLayout><LandingPage /></PublicLayout>} />
       <Route path="/login" element={<AuthLayout><LoginPage /></AuthLayout>} />
 
-      {/* Private routes */}
-      <Route
+      {/* Private routes */}      <Route
         path="/dashboard"
         element={
           <ProtectedRoute allowedRoles={[]}>
             <AdminLayout>
               <DashboardPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/companies"
+        element={
+          <ProtectedRoute allowedRoles={[]}>
+            <AdminLayout>
+              <CompaniesPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/users"
+        element={
+          <ProtectedRoute allowedRoles={[]}>
+            <AdminLayout>
+              <UsersPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/roles"
+        element={
+          <ProtectedRoute allowedRoles={[]}>
+            <AdminLayout>
+              <RolesPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/permissions"
+        element={
+          <ProtectedRoute allowedRoles={[]}>
+            <AdminLayout>
+              <PermissionsPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/settings"
+        element={
+          <ProtectedRoute allowedRoles={[]}>
+            <AdminLayout>
+              <SettingsPage />
             </AdminLayout>
           </ProtectedRoute>
         }

@@ -1,4 +1,4 @@
-import type { Company, User, Product, Category, Customer, Order, Quote, Plan, ActivityLog } from '../../../shared/types'
+import type { Company, User, Product, Category, Customer, Order, Quote, Plan, ActivityLog, Role, Employee, CompanyPlan, Subscription } from '../../../shared/types'
 
 export interface Repository<T, Id = string> {
   findById(id: Id): Promise<T | null>
@@ -67,3 +67,7 @@ export const ordersRepo = new MockRepository<Order>()
 export const quotesRepo = new MockRepository<Quote>()
 export const plansRepo = new MockRepository<Plan>()
 export const activityLogsRepo = new MockRepository<ActivityLog>()
+export const rolesRepo = new MockRepository<Role>()
+export const employeesRepo = new MockRepository<Employee>()
+export const companyPlansRepo = new MockRepository<CompanyPlan>()
+export const subscriptionsRepo = new MockRepository<Subscription>()

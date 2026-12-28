@@ -45,6 +45,10 @@ Não limitado ao perfil de vendedor. Funções personalizáveis definidas pelo a
 - Caixa
 - Estoquista
 - Financeiro
+- Atendimento
+- Gerenciador de catálogo
+
+Um funcionário pode possuir uma ou mais funções.
 
 Permissões individuais por função:
 - Cadastro e seleção de clientes
@@ -79,4 +83,105 @@ Permissões:
 - Middleware verifica role e permissões por rota
 - Isolamento de dados por `companyId` imposto no servidor
 - Nunca confiar em dados de permissão enviados pelo cliente
-- A implementação completa do gerenciamento de usuários e permissões será realizada na Fase 02
+- Princípio do menor privilégio: funcionários não podem elevar seus próprios privilégios
+- Impedir que funcionários concedam permissões superiores às que possuem
+
+## Permissões granulares implementadas (Fase 02)
+
+### Dashboard
+- `dashboard.view` — Ver dashboard
+
+### Empresas
+- `companies.view` — Ver empresas
+- `companies.create` — Cadastrar empresas
+- `companies.edit` — Editar empresas
+- `companies.suspend` — Suspender empresas
+- `companies.reactivate` — Reativar empresas
+
+### Usuários
+- `users.view` — Ver usuários
+- `users.create` — Cadastrar usuários
+- `users.edit` — Editar usuários
+- `users.deactivate` — Desativar usuários
+
+### Funções (Roles)
+- `roles.view` — Ver funções
+- `roles.create` — Cadastrar funções
+- `roles.edit` — Editar funções
+- `roles.delete` — Excluir funções
+
+### Permissões
+- `permissions.view` — Ver permissões
+- `permissions.configure` — Configurar permissões
+
+### Produtos
+- `products.view` — Ver produtos
+- `products.create` — Cadastrar produtos
+- `products.edit` — Editar produtos
+- `products.delete` — Excluir produtos
+- `products.import` — Importar produtos
+- `products.export` — Exportar produtos
+- `products.publish` — Publicar produtos
+
+### Categorias
+- `categories.view` — Ver categorias
+- `categories.create` — Cadastrar categorias
+- `categories.edit` — Editar categorias
+- `categories.delete` — Excluir categorias
+
+### Clientes
+- `customers.view` — Ver clientes
+- `customers.create` — Cadastrar clientes
+- `customers.edit` — Editar clientes
+- `customers.delete` — Excluir clientes
+
+### Pedidos
+- `orders.view` — Ver pedidos
+- `orders.create` — Cadastrar pedidos
+- `orders.edit` — Editar pedidos
+- `orders.cancel` — Cancelar pedidos
+
+### Orçamentos
+- `quotes.view` — Ver orçamentos
+- `quotes.create` — Cadastrar orçamentos
+- `quotes.edit` — Editar orçamentos
+- `quotes.approve` — Aprovar orçamentos
+
+### Vendas
+- `sales.view` — Ver vendas
+- `sales.create` — Cadastrar vendas
+
+### Financeiro
+- `finance.view` — Ver financeiro
+
+### Relatórios
+- `reports.view` — Ver relatórios
+
+### Configurações
+- `settings.view` — Ver configurações
+- `settings.edit` — Editar configurações
+
+### Assinatura
+- `subscription.view` — Ver assinatura
+- `subscription.manage` — Gerenciar assinatura
+
+### Comerciais
+- `costPrice.view` — Ver preço de custo
+- `margin.view` — Ver margem de lucro
+- `salePrice.edit` — Alterar preços de venda
+- `discount.apply` — Aplicar descontos
+- `discount.limit.set` — Definir limite máximo de desconto
+- `commissions.view` — Ver comissões
+- `otherEmployeesSales.view` — Ver vendas de outros funcionários
+
+### Estoque
+- `stock.move` — Movimentar estoque
+- `inventory.manage` — Gerenciar estoque
+
+## Simulado vs Produção
+
+Na Fase 02, autenticação, autorização e dados são simulados. Antes da produção, será necessário:
+- Conectar Firebase Auth real
+- Conectar Firestore real com regras de segurança
+- Implementar validação de permissões no Firebase Admin SDK
+- Preparar regras de segurança do Firestore e Firebase Storage

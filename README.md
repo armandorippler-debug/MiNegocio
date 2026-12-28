@@ -6,7 +6,9 @@ Plataforma SaaS White Label de comércio eletrônico e gestão comercial, comerc
 
 ## Status
 
-🚧 Fase 01 — Fundação (arquitetura, documentação e estrutura básica). Em planejamento.
+✅ Fase 01 — Fundação (concluída, commit 750dbcc)  
+✅ Fase 02 — Empresas, usuários, funções e permissões (concluída)  
+🚧 Fase 03 — Loja virtual White Label e personalização (planejado, aguardando autorização)
 
 ## Stack recomendada
 

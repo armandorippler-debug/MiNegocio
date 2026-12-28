@@ -16,17 +16,40 @@ export interface RegionalSettings {
   taxId: string
 }
 
+export interface CompanySettings {
+  theme: 'light' | 'dark'
+  domain: string | null
+  logo: string | null
+  primaryColor: string
+  secondaryColor: string
+  contactInfo: {
+    phone: string
+    whatsapp: string
+    email: string
+    address: string
+  }
+  featuredProducts: string[]
+  homepageSections: string[]
+}
+
 export interface Company {
   id: string
   name: string
   slug: string
+  legalName: string
+  taxId: string
+  country: string
+  address: string
+  phone: string
+  whatsapp: string
+  email: string
+  language: Language
+  currency: Currency
+  timezone: string
+  domain: string | null
+  subdomain: string
   plan: string
-  status: CompanyStatus
-  subscription: {
-    startDate: string
-    endDate: string
-    renewalDate: string
-  }
+  subscriptionStatus: 'active' | 'suspended' | 'cancelled' | 'expired'
   limits: {
     storage: number
     products: number
@@ -35,11 +58,10 @@ export interface Company {
     modules: string[]
     additionalResources: string[]
   }
+  adminUserId: string | null
   regionalSettings: RegionalSettings
-  settings: {
-    theme: 'light' | 'dark'
-    domain: string | null
-  }
+  settings: CompanySettings
+  status: CompanyStatus
   createdAt: string
   updatedAt: string
 }
@@ -199,4 +221,122 @@ export interface ActivityLog {
   entityId: string
   metadata: Record<string, unknown> | null
   createdAt: string
+}
+
+export type Permission =
+  | 'dashboard.view'
+  | 'companies.view'
+  | 'companies.create'
+  | 'companies.edit'
+  | 'companies.suspend'
+  | 'companies.reactivate'
+  | 'users.view'
+  | 'users.create'
+  | 'users.edit'
+  | 'users.deactivate'
+  | 'roles.view'
+  | 'roles.create'
+  | 'roles.edit'
+  | 'roles.delete'
+  | 'permissions.view'
+  | 'permissions.configure'
+  | 'products.view'
+  | 'products.create'
+  | 'products.edit'
+  | 'products.delete'
+  | 'products.import'
+  | 'products.export'
+  | 'products.publish'
+  | 'categories.view'
+  | 'categories.create'
+  | 'categories.edit'
+  | 'categories.delete'
+  | 'customers.view'
+  | 'customers.create'
+  | 'customers.edit'
+  | 'customers.delete'
+  | 'orders.view'
+  | 'orders.create'
+  | 'orders.edit'
+  | 'orders.cancel'
+  | 'sales.view'
+  | 'sales.create'
+  | 'quotes.view'
+  | 'quotes.create'
+  | 'quotes.edit'
+  | 'quotes.approve'
+  | 'finance.view'
+  | 'reports.view'
+  | 'settings.view'
+  | 'settings.edit'
+  | 'subscription.view'
+  | 'subscription.manage'
+  | 'costPrice.view'
+  | 'margin.view'
+  | 'salePrice.edit'
+  | 'discount.apply'
+  | 'discount.limit.set'
+  | 'commissions.view'
+  | 'otherEmployeesSales.view'
+  | 'stock.move'
+  | 'inventory.manage'
+
+export interface Role {
+  id: string
+  companyId: string
+  name: string
+  description: string
+  permissions: Permission[]
+  isSystem: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Employee {
+  id: string
+  companyId: string
+  userId: string
+  roleIds: string[]
+  status: 'active' | 'inactive'
+  language: Language
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CompanyPlan {
+  id: string
+  companyId: string
+  planId: string
+  startDate: string
+  endDate: string
+  renewalDate: string
+  status: 'active' | 'expired' | 'cancelled'
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Subscription {
+  id: string
+  companyId: string
+  planId: string
+  status: 'active' | 'suspended' | 'cancelled' | 'expired'
+  startDate: string
+  endDate: string
+  renewalDate: string
+  storageUsed: number
+  productsCount: number
+  usersCount: number
+  modulesEnabled: string[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface DemoAccount {
+  id: string
+  email: string
+  password: string
+  role: UserRole
+  companyId: string | null
+  name: string
+  permissions: Permission[]
 }

@@ -1,4 +1,5 @@
 import { type Request, type Response, type NextFunction } from 'express'
+import { companiesRepo, subscriptionsRepo } from '../repositories/mockRepository'
 
 export function authMiddleware(req: Request, res: Response, next: NextFunction) {
   const authorization = req.headers.authorization
@@ -26,7 +27,7 @@ export function tenantMiddleware(req: Request, res: Response, next: NextFunction
   const header = req.headers['x-company-id'] as string | string[] | undefined
   const headerCompanyId = Array.isArray(header) ? header[0] : header
 
-  if (!headerCompanyId) {
+  if (!headerCompanyId && tokenCompanyId) {
     return res.status(400).json({ error: 'companyId is required' })
   }
 
@@ -35,8 +36,83 @@ export function tenantMiddleware(req: Request, res: Response, next: NextFunction
     return res.status(403).json({ error: 'companyId does not match authenticated company' })
   }
 
-  ;(req as any).companyId = headerCompanyId
+  ;(req as any).companyId = headerCompanyId || tokenCompanyId || null
   next()
+}
+
+export async function companyStatusMiddleware(req: Request, res: Response, next: NextFunction) {
+  const user = (req as any).user
+
+  // Super admins bypass company status checks
+  if (user.role === 'super_admin') {
+    return next()
+  }
+
+  const companyId = (req as any).companyId
+  if (!companyId) {
+    return res.status(403).json({ error: 'No company associated' })
+  }
+
+  const company = await companiesRepo.findById(String(companyId))
+  if (!company) {
+    return res.status(404).json({ error: 'Company not found' })
+  }
+
+  if (company.status === 'suspended') {
+    return res.status(403).json({ error: 'Company is suspended' })
+  }
+
+  if (company.status === 'cancelled') {
+    return res.status(403).json({ error: 'Company is cancelled' })
+  }
+
+  next()
+}
+
+export async function planLimitsMiddleware(req: Request, res: Response, next: NextFunction) {
+  const user = (req as any).user
+
+  if (user.role === 'super_admin') {
+    return next()
+  }
+
+  const companyId = (req as any).companyId
+  if (!companyId) {
+    return next()
+  }
+
+  const subscription = await subscriptionsRepo.findAll({ companyId })
+  const sub = subscription[0]
+
+  if (!sub || sub.status !== 'active') {
+    return res.status(403).json({ error: 'Subscription is not active' })
+  }
+
+  next()
+}
+
+export function moduleAccessMiddleware(module: string) {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    const user = (req as any).user
+
+    if (user.role === 'super_admin') {
+      return next()
+    }
+
+    const companyId = (req as any).companyId
+    if (!companyId) {
+      return res.status(403).json({ error: 'No company associated' })
+    }
+
+    const subscription = await subscriptionsRepo.findAll({ companyId })
+    const sub = subscription[0]
+
+    if (!sub || !sub.modulesEnabled.includes(module)) {
+      return res.status(403).json({ error: `Module ${module} is not enabled for this company` })
+    }
+
+    next()
+  }
 }
 
 export function rbacMiddleware(requiredPermission: string) {

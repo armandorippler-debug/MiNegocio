@@ -20,13 +20,17 @@ MiNegocio é uma plataforma SaaS White Label de comércio eletrônico e gestão 
 10. **Valores monetários** devem ser armazenados como inteiros nas menores unidades monetárias.
 11. **Registros temporais** devem ser armazenados em UTC e apresentados conforme configuração regional da empresa.
 12. **Quatro níveis de usuário:** superadministrador, administrador da empresa, funcionário, comprador. Funcionários não se limitam ao perfil de vendedor.
+13. **Autenticação simulada** é apenas para desenvolvimento. Não usar credenciais reais. Não disponível em produção.
+14. **RBAC granular** por módulo e operação. Impedir elevação de privilégios.
+15. **Não avançar para a Fase 03 sem autorização.**
 
 ## Stack
 
 - Frontend: React 19 + Vite + TypeScript + React Router DOM
 - Backend: Node.js + Express + TypeScript
-- Banco: Firestore (multi-tenant por `companyId`)
-- Auth: Firebase Auth
+- Banco: Firestore (multi-tenant por `companyId`) — simulado na Fase 02
+- Auth: Firebase Auth — simulado na Fase 02
+- Armazenamento: Firebase Storage — simulado na Fase 02
 - Testes: Vitest
 - Estilização: CSS com variáveis/tokens de design (temas claro e escuro)
 - Idiomas: Espanhol (es) e Português brasileiro (pt-BR)
@@ -46,3 +50,4 @@ Consulte os `package.json` de `client/` e `server/` para scripts disponíveis.
 - `docs/IMPORT_SCHEMA.md` — schema de importação
 - `docs/ROADMAP.md` — roadmap
 - `docs/CHANGELOG.md` — changelog
+- `docs/IMPLEMENTATION_REPORT.md` — relatório de implementação
