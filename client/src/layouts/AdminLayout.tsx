@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useI18n } from '../contexts/I18nContext'
 import { useApp } from '../contexts/AppContext'
@@ -11,6 +12,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   const { user, logout, hasPermission } = useAuth()
   const { t, language, setLanguage } = useI18n()
   const { theme, setTheme } = useApp()
+  const navigate = useNavigate()
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   const handleLogout = () => {
@@ -28,45 +30,45 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
           <span className="brand-text">MiNegocio</span>
         </div>
         <nav className="sidebar-nav">
-          <a href="/dashboard" className="nav-link active">
+          <Link to="/dashboard" className="nav-link active" onClick={() => navigate('/dashboard')}>
             {t('nav.dashboard')}
-          </a>
+          </Link>
           {hasPermission('companies.view') && (
-            <a href="/companies" className="nav-link">
+            <Link to="/companies" className="nav-link" onClick={() => navigate('/companies')}>
               {t('nav.company')}
-            </a>
+            </Link>
           )}
           {hasPermission('users.view') && (
-            <a href="/users" className="nav-link">
+            <Link to="/users" className="nav-link" onClick={() => navigate('/users')}>
               {t('nav.users')}
-            </a>
+            </Link>
           )}
           {hasPermission('roles.view') && (
-            <a href="/roles" className="nav-link">
+            <Link to="/roles" className="nav-link" onClick={() => navigate('/roles')}>
               {t('nav.roles')}
-            </a>
+            </Link>
           )}
-          <a href="/products" className="nav-link">
+          <Link to="/products" className="nav-link" onClick={() => navigate('/products')}>
             {t('nav.products')}
-          </a>
-          <a href="/customers" className="nav-link">
+          </Link>
+          <Link to="/customers" className="nav-link" onClick={() => navigate('/customers')}>
             {t('nav.customers')}
-          </a>
-          <a href="/employees" className="nav-link">
+          </Link>
+          <Link to="/employees" className="nav-link" onClick={() => navigate('/employees')}>
             {t('nav.employees')}
-          </a>
-          <a href="/orders" className="nav-link">
+          </Link>
+          <Link to="/orders" className="nav-link" onClick={() => navigate('/orders')}>
             {t('nav.orders')}
-          </a>
-          <a href="/quotes" className="nav-link">
+          </Link>
+          <Link to="/quotes" className="nav-link" onClick={() => navigate('/quotes')}>
             {t('nav.quotes')}
-          </a>
-          <a href="/finance" className="nav-link">
+          </Link>
+          <Link to="/finance" className="nav-link" onClick={() => navigate('/finance')}>
             {t('nav.finance')}
-          </a>
-          <a href="/settings" className="nav-link">
+          </Link>
+          <Link to="/settings" className="nav-link" onClick={() => navigate('/settings')}>
             {t('nav.settings')}
-          </a>
+          </Link>
         </nav>
         <div className="sidebar-footer">
           <p>{user?.name || 'Usuario'}</p>

@@ -1,9 +1,11 @@
 import { useI18n } from '../contexts/I18nContext'
 import { useAuth } from '../contexts/AuthContext'
+import { useNavigate } from 'react-router-dom'
 
 const LoginPage: React.FC = () => {
   const { t } = useI18n()
   const { login, demoAccounts } = useAuth()
+  const navigate = useNavigate()
 
   const handleLogin = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -30,8 +32,9 @@ const LoginPage: React.FC = () => {
       updatedAt: new Date().toISOString(),
     }
 
-    const token = Buffer.from(JSON.stringify({ id: account.id, companyId: account.companyId, role: account.role })).toString('base64')
+    const token = btoa(JSON.stringify({ id: account.id, companyId: account.companyId, role: account.role }))
     login(user, token)
+    navigate('/dashboard', { replace: true })
   }
 
   const handleDemoLogin = (accountId: string) => {
@@ -52,8 +55,9 @@ const LoginPage: React.FC = () => {
       updatedAt: new Date().toISOString(),
     }
 
-    const token = Buffer.from(JSON.stringify({ id: account.id, companyId: account.companyId, role: account.role })).toString('base64')
+    const token = btoa(JSON.stringify({ id: account.id, companyId: account.companyId, role: account.role }))
     login(user, token)
+    navigate('/dashboard', { replace: true })
   }
 
   return (

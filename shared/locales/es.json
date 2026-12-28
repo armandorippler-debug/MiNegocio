@@ -37,7 +37,8 @@
     "signUp": "Regístrate",
     "welcome": "Bienvenido",
     "invalidCredentials": "Credenciales inválidas",
-    "sessionExpired": "Sesión expirada"
+    "sessionExpired": "Sesión expirada",
+    "demoAccounts": "Cuentas de demostración"
   },
   "nav": {
     "dashboard": "Panel",
