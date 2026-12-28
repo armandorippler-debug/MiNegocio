@@ -23,6 +23,7 @@ export const DEMO_ACCOUNTS = [
     role: 'super_admin' as const,
     companyId: null as string | null,
     name: 'Super Administrador',
+    language: 'pt-BR' as Language,
     permissions: [] as Permission[],
   },
   {
@@ -32,6 +33,7 @@ export const DEMO_ACCOUNTS = [
     role: 'company_admin' as const,
     companyId: 'company-py-1',
     name: 'Administrador Belleza Para',
+    language: 'es' as Language,
     permissions: [] as Permission[],
   },
   {
@@ -41,6 +43,7 @@ export const DEMO_ACCOUNTS = [
     role: 'employee' as const,
     companyId: 'company-py-1',
     name: 'Gerente Belleza Para',
+    language: 'es' as Language,
     permissions: [] as Permission[],
   },
   {
@@ -50,6 +53,7 @@ export const DEMO_ACCOUNTS = [
     role: 'employee' as const,
     companyId: 'company-py-1',
     name: 'Vendedor Belleza Para',
+    language: 'es' as Language,
     permissions: [] as Permission[],
   },
   {
@@ -59,6 +63,7 @@ export const DEMO_ACCOUNTS = [
     role: 'employee' as const,
     companyId: 'company-py-1',
     name: 'Caixa Belleza Para',
+    language: 'es' as Language,
     permissions: [] as Permission[],
   },
   {
@@ -68,6 +73,7 @@ export const DEMO_ACCOUNTS = [
     role: 'employee' as const,
     companyId: 'company-py-1',
     name: 'Estoquista Belleza Para',
+    language: 'es' as Language,
     permissions: [] as Permission[],
   },
   {
@@ -77,6 +83,7 @@ export const DEMO_ACCOUNTS = [
     role: 'employee' as const,
     companyId: 'company-py-1',
     name: 'Financeiro Belleza Para',
+    language: 'es' as Language,
     permissions: [] as Permission[],
   },
   {
@@ -86,6 +93,7 @@ export const DEMO_ACCOUNTS = [
     role: 'buyer' as const,
     companyId: 'company-py-1',
     name: 'Comprador Belleza Para',
+    language: 'es' as Language,
     permissions: [] as Permission[],
   },
   {
@@ -95,6 +103,7 @@ export const DEMO_ACCOUNTS = [
     role: 'company_admin' as const,
     companyId: 'company-br-1',
     name: 'Administrador TechStore',
+    language: 'pt-BR' as Language,
     permissions: [] as Permission[],
   },
   {
@@ -104,6 +113,7 @@ export const DEMO_ACCOUNTS = [
     role: 'employee' as const,
     companyId: 'company-br-1',
     name: 'Gerente TechStore',
+    language: 'pt-BR' as Language,
     permissions: [] as Permission[],
   },
   {
@@ -113,6 +123,7 @@ export const DEMO_ACCOUNTS = [
     role: 'buyer' as const,
     companyId: 'company-br-1',
     name: 'Comprador TechStore',
+    language: 'pt-BR' as Language,
     permissions: [] as Permission[],
   },
 ] as const

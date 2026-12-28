@@ -1,9 +1,13 @@
 import { useI18n } from '../contexts/I18nContext'
+import { useApp } from '../contexts/AppContext'
 import { formatAmount } from '../../../shared/monetary'
 import type { Currency } from '../../../shared/types'
 
 const DashboardPage: React.FC = () => {
   const { t } = useI18n()
+  const { company } = useApp()
+  const currency = company?.regionalSettings.currency || 'PYG'
+  const locale = company?.regionalSettings.numberFormat || 'es-PY'
 
   return (
     <div className="dashboard-page">
@@ -11,7 +15,7 @@ const DashboardPage: React.FC = () => {
       <div className="dashboard-grid">
         <div className="card">
           <h3>{t('dashboard.totalSales')}</h3>
-          <p>{formatAmount(0, 'PYG' as Currency, 'es-PY')}</p>
+          <p>{formatAmount(0, currency as Currency, locale)}</p>
         </div>
         <div className="card">
           <h3>{t('dashboard.totalOrders')}</h3>

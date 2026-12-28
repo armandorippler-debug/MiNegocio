@@ -54,6 +54,16 @@
     "plans": "Planes",
     "billing": "Facturación"
   },
+  "superadmin": {
+    "dashboard": "Panel de Superadministrador",
+    "totalCompanies": "Total de empresas",
+    "activeCompanies": "Empresas activas",
+    "suspendedCompanies": "Empresas suspendidas",
+    "platformRevenue": "Ingresos de la plataforma",
+    "domains": "Dominios",
+    "modules": "Módulos",
+    "audit": "Auditoría"
+  },
   "roles": {
     "super_admin": "Superadministrador",
     "company_admin": "Administrador de empresa",
@@ -175,9 +185,13 @@
     "productsCount": "Productos",
     "usersCount": "Usuarios"
   },
-  "common": {
-    "yes": "Sí",
-    "no": "No",
-    "actions": "Acciones"
+  "store": {
+    "title": "Tienda",
+    "welcome": "Bienvenido, {{name}}",
+    "myOrders": "Mis pedidos",
+    "noOrders": "No tienes pedidos",
+    "favorites": "Favoritos",
+    "noFavorites": "No tienes favoritos",
+    "profile": "Perfil"
   }
 }

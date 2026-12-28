@@ -27,14 +27,20 @@ const LoginPage: React.FC = () => {
       phone: '',
       status: 'active' as const,
       permissions: [],
-      language: 'es' as const,
+      language: (account as any).language || 'es',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     }
 
     const token = btoa(JSON.stringify({ id: account.id, companyId: account.companyId, role: account.role }))
     login(user, token)
-    navigate('/dashboard', { replace: true })
+    if (account.role === 'super_admin') {
+      navigate('/superadmin', { replace: true })
+    } else if (account.role === 'buyer') {
+      navigate('/store', { replace: true })
+    } else {
+      navigate('/dashboard', { replace: true })
+    }
   }
 
   const handleDemoLogin = (accountId: string) => {
@@ -50,14 +56,20 @@ const LoginPage: React.FC = () => {
       phone: '',
       status: 'active' as const,
       permissions: [],
-      language: 'es' as const,
+      language: (account as any).language || 'es',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     }
 
     const token = btoa(JSON.stringify({ id: account.id, companyId: account.companyId, role: account.role }))
     login(user, token)
-    navigate('/dashboard', { replace: true })
+    if (account.role === 'super_admin') {
+      navigate('/superadmin', { replace: true })
+    } else if (account.role === 'buyer') {
+      navigate('/store', { replace: true })
+    } else {
+      navigate('/dashboard', { replace: true })
+    }
   }
 
   return (

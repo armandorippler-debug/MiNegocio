@@ -1,5 +1,5 @@
 import type { Currency } from './types'
-import { getCurrencyDecimals, getCurrencySymbol } from './regional'
+import { getCurrencyDecimals } from './regional'
 
 export function toMinorUnits(amount: number, currency: Currency): number {
   const decimals = getCurrencyDecimals(currency)
@@ -17,13 +17,12 @@ export function formatAmount(
   locale: string
 ): string {
   const amount = fromMinorUnits(minorUnits, currency)
-  const symbol = getCurrencySymbol(currency)
   return new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
     minimumFractionDigits: getCurrencyDecimals(currency),
     maximumFractionDigits: getCurrencyDecimals(currency)
-  }).format(amount).replace(symbol, '').trim() + ' ' + symbol
+  }).format(amount)
 }
 
 export function add(

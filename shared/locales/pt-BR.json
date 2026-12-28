@@ -54,6 +54,16 @@
     "plans": "Planos",
     "billing": "Cobrança"
   },
+  "superadmin": {
+    "dashboard": "Painel do Superadministrador",
+    "totalCompanies": "Total de empresas",
+    "activeCompanies": "Empresas ativas",
+    "suspendedCompanies": "Empresas suspensas",
+    "platformRevenue": "Receita da plataforma",
+    "domains": "Domínios",
+    "modules": "Módulos",
+    "audit": "Auditoria"
+  },
   "roles": {
     "super_admin": "Superadministrador",
     "company_admin": "Administrador da empresa",
@@ -174,5 +184,14 @@
     "storageUsed": "Armazenamento usado",
     "productsCount": "Produtos",
     "usersCount": "Usuários"
+  },
+  "store": {
+    "title": "Loja",
+    "welcome": "Bem-vindo, {{name}}",
+    "myOrders": "Meus pedidos",
+    "noOrders": "Você não tem pedidos",
+    "favorites": "Favoritos",
+    "noFavorites": "Você não tem favoritos",
+    "profile": "Perfil"
   }
 }

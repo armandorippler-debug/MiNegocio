@@ -48,27 +48,41 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
               {t('nav.roles')}
             </Link>
           )}
-          <Link to="/products" className="nav-link" onClick={() => navigate('/products')}>
-            {t('nav.products')}
-          </Link>
-          <Link to="/customers" className="nav-link" onClick={() => navigate('/customers')}>
-            {t('nav.customers')}
-          </Link>
-          <Link to="/employees" className="nav-link" onClick={() => navigate('/employees')}>
-            {t('nav.employees')}
-          </Link>
-          <Link to="/orders" className="nav-link" onClick={() => navigate('/orders')}>
-            {t('nav.orders')}
-          </Link>
-          <Link to="/quotes" className="nav-link" onClick={() => navigate('/quotes')}>
-            {t('nav.quotes')}
-          </Link>
-          <Link to="/finance" className="nav-link" onClick={() => navigate('/finance')}>
-            {t('nav.finance')}
-          </Link>
-          <Link to="/settings" className="nav-link" onClick={() => navigate('/settings')}>
-            {t('nav.settings')}
-          </Link>
+          {hasPermission('products.view') && (
+            <Link to="/products" className="nav-link" onClick={() => navigate('/products')}>
+              {t('nav.products')}
+            </Link>
+          )}
+          {hasPermission('customers.view') && (
+            <Link to="/customers" className="nav-link" onClick={() => navigate('/customers')}>
+              {t('nav.customers')}
+            </Link>
+          )}
+          {hasPermission('employees.view') && (
+            <Link to="/employees" className="nav-link" onClick={() => navigate('/employees')}>
+              {t('nav.employees')}
+            </Link>
+          )}
+          {hasPermission('orders.view') && (
+            <Link to="/orders" className="nav-link" onClick={() => navigate('/orders')}>
+              {t('nav.orders')}
+            </Link>
+          )}
+          {hasPermission('quotes.view') && (
+            <Link to="/quotes" className="nav-link" onClick={() => navigate('/quotes')}>
+              {t('nav.quotes')}
+            </Link>
+          )}
+          {hasPermission('finance.view') && (
+            <Link to="/finance" className="nav-link" onClick={() => navigate('/finance')}>
+              {t('nav.finance')}
+            </Link>
+          )}
+          {hasPermission('settings.view') && (
+            <Link to="/settings" className="nav-link" onClick={() => navigate('/settings')}>
+              {t('nav.settings')}
+            </Link>
+          )}
         </nav>
         <div className="sidebar-footer">
           <p>{user?.name || 'Usuario'}</p>
