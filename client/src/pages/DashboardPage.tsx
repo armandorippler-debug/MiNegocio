@@ -118,6 +118,7 @@ export default function DashboardPage() {
         .dashboard-page .mn-period { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; font-size:.8rem; }
         .dashboard-page .mn-period select { max-width:100%; padding:.45rem; color:var(--color-text); background:var(--color-surface); border:1px solid var(--color-border); border-radius:8px; }
         @media(max-width:640px) {
+          .dashboard-page .mn-rights-heading, .dashboard-page .mn-rights-toggle, .dashboard-page #mn-dashboard-rights { display:none !important; }
           .dashboard-page .mn-region { display:block; font-size:.75rem; color:var(--color-text-secondary); }
           .dashboard-page .mn-period { justify-content:space-between; }
           .dashboard-page .mn-period select { margin-left:auto; max-width:52%; }
