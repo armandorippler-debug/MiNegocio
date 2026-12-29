@@ -645,7 +645,7 @@ Reglas:
 .mn-categories .mn-category-list table,.mn-categories .mn-category-list tbody { display:block; width:100%; min-width:0 !important; }
 .mn-categories .mn-category-list thead { display:none !important; }
 .mn-categories .mn-category-panel > div:first-child { gap:.5rem !important; }
-.mn-categories .mn-category-panel .ds-search { flex:1 1 0 !important; min-width:0; }
+.mn-categories .mn-category-panel .ds-search { flex:0 0 100% !important; width:100%; box-sizing:border-box; min-width:0; order:-1; }
 .mn-categories .mn-mobile-select-all { display:flex; align-items:center; gap:.35rem; flex:0 0 auto; font-size:12px; white-space:nowrap; cursor:pointer; margin:0 .15rem; }
 .mn-categories .mn-mobile-select-all input { width:18px; height:18px; margin:0; flex-shrink:0; }
 .mn-categories .mn-category-list thead tr { display:flex; }
