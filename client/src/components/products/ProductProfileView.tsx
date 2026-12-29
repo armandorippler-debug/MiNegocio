@@ -53,7 +53,12 @@ export function ProductProfileView({
           .mn-product-profile .mn-profile-card > div{min-width:0}
           .mn-product-profile .mn-main-photo{width:100%;max-width:260px;box-sizing:border-box;align-self:center}
           .mn-product-profile .mn-thumbnails{justify-content:center}
-          .mn-product-profile h2{font-size:1.15rem;overflow-wrap:anywhere}
+          .mn-product-profile h2{font-size:1.05rem;line-height:1.3;overflow-wrap:anywhere}
+          .mn-product-profile .mn-profile-price{font-size:1.35rem!important}
+          .mn-product-profile .ds-kv dt{font-size:.75rem;line-height:1.35}
+          .mn-product-profile .ds-kv dd{font-size:.875rem;line-height:1.35;font-weight:500}
+          .mn-product-profile .mn-profile-description strong{font-size:.8rem!important;font-weight:600}
+          .mn-product-profile .mn-profile-description p{font-size:.875rem;line-height:1.5;font-weight:400;overflow-wrap:anywhere}
           .mn-product-profile .ds-kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
           .mn-product-profile .ds-kv > div{min-width:0;overflow-wrap:anywhere}
           .mn-product-profile .ds-kv dd{margin-inline-start:0}
@@ -154,7 +159,7 @@ export function ProductProfileView({
 
           <div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.625rem', flexWrap: 'wrap' }}>
-              <strong style={{ fontSize: '1.5rem' }}>
+              <strong className="mn-profile-price" style={{ fontSize: '1.5rem' }}>
                 {formatAmount(activePrice, currency, locale)}
               </strong>
               {product.promoPrice != null && product.promoPrice < product.salePrice && (
@@ -238,7 +243,7 @@ export function ProductProfileView({
           )}
 
           {displayDesc && (
-            <div>
+            <div className="mn-profile-description">
               <strong style={{ display: 'block', fontSize: 'var(--text-sm)', marginBottom: '0.35rem' }}>
                 {t('products.description')}
               </strong>
