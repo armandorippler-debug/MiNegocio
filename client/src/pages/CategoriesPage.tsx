@@ -638,7 +638,9 @@ Reglas:
 .mn-categories #cat-prompt-output { height:90px; min-height:90px; font-size:12px; }
 .mn-categories .ds-prompt-box .ds-form-actions { display:flex; flex-wrap:wrap; gap:.4rem; }
 .mn-categories .ds-prompt-box .ds-form-actions button { width:auto !important; padding:.4rem; min-height:36px; font-size:12px; }
-.mn-categories .mn-category-list { overflow:visible; }
+.mn-categories .mn-category-panel { background:transparent !important; border:0 !important; box-shadow:none !important; padding:0 !important; }
+.mn-categories .mn-category-list { overflow:visible; background:transparent !important; border:0 !important; box-shadow:none !important; }
+.mn-categories .mn-category-list tbody tr { background:var(--color-surface); }
 .mn-categories .mn-category-list table,.mn-categories .mn-category-list tbody { display:block; width:100%; min-width:0 !important; }
 .mn-categories .mn-category-list thead { display:block; }
 .mn-categories .mn-category-list thead tr { display:flex; }
@@ -763,7 +765,7 @@ Reglas:
       ) : !rows ? (
         <p className="ds-note">{t('common.loading')}</p>
       ) : (
-        <section className="ds-table">
+        <section className="ds-table mn-category-panel">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.65rem' }}>
             <label className="ds-search" style={{ margin: 0, flex: '1 1 240px' }}>
               <Search size={18} />
