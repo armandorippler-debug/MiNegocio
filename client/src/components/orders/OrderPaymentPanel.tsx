@@ -559,6 +559,7 @@ export function OrderPaymentPanel({
 
           {isCredit && showSchedule && (
             <form
+              className="mn-installment-schedule"
               onSubmit={(e) => void handleSaveInstallments(e)}
               style={{
                 display: 'flex',
@@ -569,6 +570,19 @@ export function OrderPaymentPanel({
                 border: '1px dashed var(--color-border)',
               }}
             >
+              <style>{`
+@media (max-width: 767px) {
+  .mn-installment-schedule { min-width:0; max-width:100%; box-sizing:border-box; padding:8px !important; }
+  .mn-installment-schedule .ds-btn { font-size:12px !important; padding:5px 8px !important; min-height:34px !important; max-width:100%; white-space:normal; }
+  .mn-installment-auto { grid-template-columns:minmax(0, .75fr) minmax(0, 1.25fr) !important; }
+  .mn-installment-schedule .ds-field { min-width:0; }
+  .mn-installment-schedule .ds-field label { font-size:12px; }
+  .mn-installment-schedule input { width:100% !important; min-width:0 !important; max-width:100%; box-sizing:border-box; font-size:12px !important; padding:5px !important; }
+  .mn-installment-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto !important; gap:4px !important; }
+  .mn-installment-row > small { grid-column:1/-1; }
+  .mn-installment-row > * { min-width:0; max-width:100%; }
+}
+`}</style>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                 <div style={{ display: 'flex', gap: '0.35rem' }}>
                   <Button
@@ -613,6 +627,7 @@ export function OrderPaymentPanel({
 
               {instMode === 'auto' && (
                 <div
+                  className="mn-installment-auto"
                   style={{
                     display: 'grid',
                     gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
@@ -670,6 +685,7 @@ export function OrderPaymentPanel({
                 {drafts.map((d, idx) => (
                   <div
                     key={idx}
+                    className="mn-installment-row"
                     style={{
                       display: 'grid',
                       gridTemplateColumns: 'auto 1fr 1fr auto',
