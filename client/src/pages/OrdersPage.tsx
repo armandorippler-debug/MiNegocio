@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, ChevronRight, Search, FileCheck2, FileX2, Printer, ShoppingBag } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Search, FileCheck2, FileX2, Printer, ShoppingBag, XCircle } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useI18n } from '../contexts/I18nContext'
 import { api } from '../services/api'
@@ -346,7 +346,12 @@ export default function OrdersPage() {
             </form>
           )}
           <section className="card ds-form no-print mn-order-progress" style={{ maxWidth: '780px' }}>
-<style>{`@media screen and (max-width:640px) {
+<style>{`.mn-mobile-cancel { display:none; }
+@media screen and (max-width:640px) {
+.mn-order-progress .mn-status-heading { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
+.mn-order-progress .mn-mobile-cancel { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border:0; background:transparent; color:var(--color-danger,#b91c1c); cursor:pointer; }
+.mn-order-progress .mn-mobile-cancel:disabled { opacity:.5; }
+.mn-order-progress .mn-desktop-cancel { display:none !important; }
 .mn-order-progress { padding:.75rem !important; gap:.65rem !important; }
 .mn-order-progress h3 { font-size:.95rem; }
 .mn-order-progress .order-tracker { display:flex !important; flex-direction:row !important; align-items:flex-start; gap:0 !important; padding:0 !important; }
@@ -366,9 +371,19 @@ export default function OrdersPage() {
             <OrderTracker status={selected.status} paymentCondition={selected.paymentCondition} />
             {canEdit && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                <div className="mn-status-heading">
                 <small style={{ fontWeight: 650, color: 'var(--color-text-secondary)' }}>
                   {t('orders.changeStatus')}
                 </small>
+                {canCancel && !isInvoiceActive && selected.status !== 'cancelled' && selected.status !== 'delivered' && (
+                  <button type="button" className="mn-mobile-cancel" disabled={busy}
+                    aria-label={language.startsWith('pt') ? 'Cancelar pedido' : 'Cancelar pedido'}
+                    title="Cancelar pedido"
+                    onClick={() => { if (window.confirm(language.startsWith('pt') ? 'Deseja cancelar este pedido?' : '¿Desea cancelar este pedido?')) void updateStatus(selected, 'cancelled') }}>
+                    <XCircle size={21} />
+                  </button>
+                )}
+                </div>
                 <div className="mn-status-actions" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                   {(canViewFinance ? DELIVERY_FLOW_STATUSES : FLOW_STATUSES).map((st) => {
                     const isActive =
@@ -392,7 +407,7 @@ export default function OrdersPage() {
                   })}
                   {canCancel && !isInvoiceActive && selected.status !== 'cancelled' && selected.status !== 'delivered' && (
                     <Button
-                      className="danger"
+                      className="danger mn-desktop-cancel"
                       disabled={busy}
                       onClick={() => void updateStatus(selected, 'cancelled')}
                     >
