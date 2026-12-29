@@ -617,10 +617,12 @@ Reglas:
     <section className="dashboard-page mn-categories">
       <style>{`
 .mn-categories .mn-mobile-select-all { display:none; }
-.mn-categories .mn-prompt-chevron { display:none; }
+.mn-categories .mn-prompt-chevron,.mn-categories .mn-prompt-short { display:none; }
 @media (max-width:640px) {
 .mn-categories .ds-prompt-box summary { display:flex; align-items:center; cursor:pointer; }
 .mn-categories .ds-prompt-box summary > span { flex:1; min-width:0; }
+.mn-categories .mn-prompt-full { display:none; }
+.mn-categories .mn-prompt-short { display:inline; white-space:nowrap; }
 .mn-categories .mn-prompt-chevron { display:block; flex-shrink:0; margin-inline-start:auto; transition:transform .15s; }
 .mn-categories .ds-prompt-box[open] .mn-prompt-chevron { transform:rotate(180deg); }
 .mn-categories .ds-page-head { gap:.5rem; margin-bottom:.65rem; }
@@ -697,7 +699,7 @@ Reglas:
         <details className="card ds-prompt-box" style={{ marginBottom: '1rem' }}>
           <summary>
             <Sparkles size={18} />
-            <span>{t('categories.promptTitle')}</span>
+            <span><span className="mn-prompt-full">{t('categories.promptTitle')}</span><span className="mn-prompt-short">{language.startsWith('pt') ? 'Gerar prompt IA' : 'Generar prompt IA'}</span></span>
             <ChevronDown className="mn-prompt-chevron" size={18} aria-hidden="true" />
           </summary>
           <div className="ds-form" style={{ marginTop: '0.875rem' }}>
