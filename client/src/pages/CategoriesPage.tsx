@@ -615,7 +615,13 @@ Reglas:
 
   return (
     <section className="dashboard-page mn-categories">
-      <style>{`@media (max-width:640px) {
+      <style>{`
+.mn-categories .mn-prompt-chevron { display:none; }
+@media (max-width:640px) {
+.mn-categories .ds-prompt-box summary { display:flex; align-items:center; cursor:pointer; }
+.mn-categories .ds-prompt-box summary > span { flex:1; min-width:0; }
+.mn-categories .mn-prompt-chevron { display:block; flex-shrink:0; margin-inline-start:auto; transition:transform .15s; }
+.mn-categories .ds-prompt-box[open] .mn-prompt-chevron { transform:rotate(180deg); }
 .mn-categories .ds-page-head { gap:.5rem; margin-bottom:.65rem; }
 .mn-categories .ds-page-head > div { flex-wrap:nowrap !important; width:100%; }
 .mn-categories .ds-page-head button { width:auto !important; flex:1; min-width:0; padding:.45rem .4rem; font-size:12px; min-height:38px; }
@@ -671,6 +677,7 @@ Reglas:
           <summary>
             <Sparkles size={18} />
             <span>{t('categories.promptTitle')}</span>
+            <ChevronDown className="mn-prompt-chevron" size={18} aria-hidden="true" />
           </summary>
           <div className="ds-form" style={{ marginTop: '0.875rem' }}>
             <div className="ds-form-grid">
