@@ -668,6 +668,9 @@ Reglas:
 .mn-categories .mn-category-list tbody td:nth-last-child(2) { grid-column:2; grid-row:2; justify-self:end; }
 .mn-categories .mn-category-list tbody td:last-child { grid-column:1/-1; grid-row:3; justify-self:end; }
 .mn-categories .mn-category-list tbody td:nth-last-child(4) button,.mn-categories .mn-category-list tbody td:last-child button { font-size:12px !important; min-height:32px; }
+.mn-categories .mn-category-list tbody tr.mn-main-category td:last-child { grid-row:2; grid-column:1/-1; }
+.mn-categories .mn-category-list tbody tr.mn-main-category td:nth-last-child(4) { grid-row:3; grid-column:1; }
+.mn-categories .mn-category-list tbody tr.mn-main-category td:nth-last-child(2) { grid-row:3; grid-column:2; }
 
 }`}</style>
       <div className="ds-page-head">
@@ -868,7 +871,7 @@ Reglas:
 
                   return (
                     <Fragment key={m.id}>
-                      <tr>
+                      <tr className="mn-main-category">
                         {canDelete && (
                           <td>
                             <input
@@ -899,6 +902,7 @@ Reglas:
                                 gap: '0.3rem',
                                 whiteSpace: 'nowrap',
                               }}
+                              aria-expanded={isExpanded}
                               onClick={() => toggleExpand(m.id)}
                             >
                               {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
