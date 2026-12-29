@@ -616,6 +616,7 @@ Reglas:
   return (
     <section className="dashboard-page mn-categories">
       <style>{`
+.mn-categories .mn-mobile-select-all { display:none; }
 .mn-categories .mn-prompt-chevron { display:none; }
 @media (max-width:640px) {
 .mn-categories .ds-prompt-box summary { display:flex; align-items:center; cursor:pointer; }
@@ -642,7 +643,10 @@ Reglas:
 .mn-categories .mn-category-list { overflow:visible; background:transparent !important; border:0 !important; box-shadow:none !important; }
 .mn-categories .mn-category-list tbody tr { background:var(--color-surface); }
 .mn-categories .mn-category-list table,.mn-categories .mn-category-list tbody { display:block; width:100%; min-width:0 !important; }
-.mn-categories .mn-category-list thead { display:block; }
+.mn-categories .mn-category-list thead { display:none !important; }
+.mn-categories .mn-category-panel > div:first-child { gap:.5rem !important; }
+.mn-categories .mn-category-panel .ds-search { flex:1 1 0 !important; min-width:0; }
+.mn-categories .mn-mobile-select-all { display:block; flex:0 0 20px; width:20px; height:20px; margin:0 .15rem; }
 .mn-categories .mn-category-list thead tr { display:flex; }
 .mn-categories .mn-category-list thead th { display:none; }
 .mn-categories .mn-category-list thead th:has(input) { display:block; padding:.25rem .5rem; }
@@ -767,6 +771,7 @@ Reglas:
       ) : (
         <section className="ds-table mn-category-panel">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.65rem' }}>
+            {canDelete && <input className="mn-mobile-select-all" type="checkbox" aria-label={t('common.selectAll')} checked={allVisibleChecked} onChange={toggleCheckAll} />}
             <label className="ds-search" style={{ margin: 0, flex: '1 1 240px' }}>
               <Search size={18} />
               <input
