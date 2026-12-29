@@ -37,3 +37,9 @@ yarn-error.log*
 # Local mock dev state
 .mock-state.json
 server/uploads/
+
+# Git bidirectional sync auxiliary files
+.sync-git.log
+.sync-git.lock
+.sync-status.json
+.sync-paused
