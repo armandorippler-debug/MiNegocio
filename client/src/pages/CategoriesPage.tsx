@@ -1056,7 +1056,7 @@ Reglas:
       {canCreate && (
         <dialog
           ref={dialogRef}
-          className="ds-dialog"
+          className="ds-dialog mn-category-detail-dialog mn-category-create-dialog"
           aria-label={t(creatingParentId ? 'categories.createSubcategory' : 'categories.create')}
           onClose={() => setCreating(false)}
         >
@@ -1091,7 +1091,7 @@ Reglas:
               <Field id="new-cat-es" name="nameEs" label={t('categories.nameEs')} required />
               <Field id="new-cat-slug" name="slug" label={t('categories.slug')} />
             </div>
-            <LogoInput id="new-cat-img" name="image" label={t('categories.imageLabel')} />
+            <div className="mn-category-detail-image"><LogoInput id="new-cat-img" name="image" label={t('categories.imageLabel')} /></div>
             <label className="permission-item">
               <input type="checkbox" name="active" defaultChecked />
               <span>{t('categories.active')}</span>
