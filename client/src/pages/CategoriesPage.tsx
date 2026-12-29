@@ -624,6 +624,9 @@ Reglas:
 .mn-categories .ds-prompt-box .ds-form { gap:.55rem; margin-top:.5rem !important; }
 .mn-categories .ds-prompt-box .ds-form-grid { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:.5rem; }
 .mn-categories .ds-prompt-box .ds-form-span { grid-column:1/-1; }
+.mn-categories .ds-prompt-box .ds-form-grid { align-items:end; }
+.mn-categories .ds-prompt-box .ds-form-grid > .ds-field { min-width:0; }
+.mn-categories .ds-prompt-box .ds-form-grid > .ds-field > div { min-width:0; }
 .mn-categories .ds-prompt-box label { font-size:12px; }
 .mn-categories .ds-prompt-box input,.mn-categories .ds-prompt-box select { min-width:0; width:100%; font-size:13px; padding:.45rem; min-height:36px; }
 .mn-categories #cat-prompt-output { height:90px; min-height:90px; font-size:12px; }
