@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2, Search, ChevronRight } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useI18n } from '../contexts/I18nContext'
 import { api } from '../services/api'
@@ -18,6 +18,7 @@ type ViewState =
 export default function ProductsPage() {
   const { user, hasPermission } = useAuth()
   const { t, language } = useI18n()
+  const [mobileQuery,setMobileQuery]=useState('')
   const [rows, setRows] = useState<Product[]>()
   const [categories, setCategories] = useState<Category[]>([])
   const [currency, setCurrency] = useState<Currency>('PYG')
@@ -147,13 +148,32 @@ export default function ProductsPage() {
   }
 
   return (
-    <section className="products-page">
+    <section className="products-page mn-products-list">
+      <style>{`
+        .mn-products-list .mn-mobile-products,.mn-products-list .mn-new-short {display:none}
+        @media(max-width:640px){
+          .mn-products-list .mn-desktop-products,.mn-products-list .mn-new-full {display:none}
+          .mn-products-list .mn-new-short {display:inline}
+          .mn-products-list .mn-new-product {width:auto;min-height:40px;padding:.45rem .7rem;font-size:.85rem}
+          .mn-products-list .mn-mobile-products {display:grid;gap:.6rem;min-width:0}
+          .mn-products-list .mn-mobile-products .ds-search {max-width:none;box-sizing:border-box}
+          .mn-products-list .mn-product-card {display:flex;align-items:center;gap:.45rem;padding:.65rem;border:1px solid var(--color-border);border-radius:12px;background:var(--color-surface);min-width:0}
+          .mn-products-list .mn-product-open {display:grid;grid-template-columns:64px minmax(0,1fr) 16px;align-items:center;gap:.6rem;flex:1;min-width:0;text-align:left;background:none;border:0;color:var(--color-text);padding:0;font:inherit;cursor:pointer}
+          .mn-products-list .mn-product-photo {width:64px;height:64px;display:grid;place-items:center;background:var(--color-surface-subtle);border-radius:8px;overflow:hidden}
+          .mn-products-list .mn-product-photo img {width:64px!important;height:64px!important;object-fit:contain!important}
+          .mn-products-list .mn-product-info {display:grid;gap:.25rem;min-width:0;overflow-wrap:anywhere}
+          .mn-products-list .mn-product-info strong {font-size:.85rem;line-height:1.3}
+          .mn-products-list .mn-product-info small {font-size:.72rem;color:var(--color-text-secondary)}
+          .mn-products-list .mn-product-meta {display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
+          .mn-products-list .ds-bulk-bar {flex-wrap:wrap}
+        }
+      `}</style>
       <div className="ds-page-head">
         <h1>{t('products.title')}</h1>
         {canCreate && (
-          <Button onClick={() => setView({ mode: 'create' })}>
+          <Button className="mn-new-product" onClick={() => setView({ mode: 'create' })}>
             <Plus size={17} />
-            {t('products.create')}
+            <span className="mn-new-full">{t('products.create')}</span><span className="mn-new-short">{language==='es'?'Nuevo':'Novo'}</span>
           </Button>
         )}
       </div>
@@ -180,7 +200,8 @@ export default function ProductsPage() {
       ) : !rows ? (
         <p className="ds-note">{t('common.loading')}</p>
       ) : (
-        <DataTable
+        <>
+        <div className="mn-desktop-products"><DataTable
           rows={rows}
           columns={[
             ...(canDelete
@@ -223,7 +244,20 @@ export default function ProductsPage() {
             ],
           ]}
           onView={(p) => setView({ mode: 'profile', product: p })}
-        />
+        /></div>
+        <div className="mn-mobile-products">
+          <label className="ds-search"><Search size={18}/><input type="search" value={mobileQuery} onChange={e=>setMobileQuery(e.target.value)} placeholder={t('common.search')} aria-label={t('common.search')}/></label>
+          {rows.filter(p=>Object.values(p).some(v=>typeof v==='string'&&v.toLowerCase().includes(mobileQuery.trim().toLowerCase()))).map(p=>(
+            <article className="mn-product-card" key={p.id}>
+              {canDelete && <input type="checkbox" aria-label={p.name} checked={selectedIds.includes(p.id)} onChange={()=>toggleSelect(p.id)}/>}
+              <button type="button" className="mn-product-open" onClick={()=>setView({mode:'profile',product:p})}>
+                <span className="mn-product-photo"><Thumb src={p.images[0]} alt={p.name}/></span>
+                <span className="mn-product-info"><strong>{p.name}</strong><small>{p.brand || '—'} · {categoryName(p.categoryId)}</small><strong>{formatAmount(p.promoPrice ?? p.salePrice,currency,locale)}</strong><span className="mn-product-meta"><small>{t('products.stock')}: {p.stock}</small><Badge status={p.status==='published'?'active':'pending'}/></span></span>
+                <ChevronRight size={16}/>
+              </button>
+            </article>
+          ))}
+        </div></>
       )}
 
       {canDelete && (
