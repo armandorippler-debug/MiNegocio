@@ -244,12 +244,12 @@ function CategoryDetails({
               </div>
             </div>
           </div>
-          <LogoInput
+          <div className="mn-category-detail-image"><LogoInput
             id={`cat-img-${category.id}`}
             label={t('categories.imageLabel')}
             value={image}
             onChange={setImage}
-          />
+          /></div>
           <label className="permission-item">
             <input
               type="checkbox"
@@ -619,6 +619,21 @@ Reglas:
 .mn-categories .mn-mobile-select-all { display:none; }
 .mn-categories .mn-prompt-chevron,.mn-categories .mn-prompt-short { display:none; }
 @media (max-width:640px) {
+.mn-categories .mn-category-detail-dialog { width:calc(100% - 24px); max-width:calc(100% - 24px); max-height:90dvh; box-sizing:border-box; padding:1rem; overflow:auto; }
+.mn-category-detail-dialog .ds-form { gap:.85rem; }
+.mn-category-detail-dialog .ds-form-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:.65rem; }
+.mn-category-detail-dialog .ds-field,.mn-category-detail-dialog .ds-field > div { min-width:0; }
+.mn-category-detail-dialog .ds-field input,.mn-category-detail-dialog .ds-field select { max-width:100%; box-sizing:border-box; }
+.mn-category-detail-image .ds-logo-row { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
+.mn-category-detail-image .ds-logo-row input[type="url"] { flex:0 0 100%; width:100%; min-width:0; }
+.mn-category-detail-image .ds-logo-file-chip { flex:0 0 100%; display:flex; align-items:center; gap:.5rem; min-width:0; }
+.mn-category-detail-image .ds-logo-thumb { width:72px; height:72px; object-fit:contain; }
+.mn-category-detail-image .ds-field > img { display:block; margin:.5rem auto; }
+.mn-category-detail-image .ds-logo-upload { flex:1; width:auto !important; min-height:38px; }
+.mn-category-detail-dialog .ds-form-actions { display:flex; flex-direction:column-reverse; gap:.65rem; align-items:stretch; }
+.mn-category-detail-dialog .ds-form-actions button { width:100%; min-height:42px; }
+.mn-category-detail-dialog .ds-form-actions .danger { background:transparent !important; color:var(--color-danger,#b42318) !important; border:1px solid currentColor; margin-top:.35rem; }
+
 .mn-categories .ds-prompt-box summary { display:flex; align-items:center; cursor:pointer; }
 .mn-categories .ds-prompt-box summary > span { flex:1; min-width:0; }
 .mn-categories .mn-prompt-full { display:none; }
@@ -998,6 +1013,7 @@ Reglas:
 
           <dialog
             ref={detailDialogRef}
+            className="mn-category-detail-dialog"
             aria-label={t('ui.details')}
             onClose={() => setDetailCategory(null)}
             onClick={(e) => {
