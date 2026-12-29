@@ -51,6 +51,7 @@ export default function OrdersPage() {
     }) | null
   >(null)
   const [selected, setSelected] = useState<Order | null>(null)
+  const [cancelOrderId, setCancelOrderId] = useState<string | null>(null)
   const [paymentCondition, setPaymentCondition] = useState<'cash' | 'credit'>('cash')
   const [invoiceDueDate, setInvoiceDueDate] = useState('')
   const [showCancelInvoice, setShowCancelInvoice] = useState(false)
@@ -236,6 +237,18 @@ export default function OrdersPage() {
 
     return (
       <section className="dashboard-page">
+        {cancelOrderId === selected.id && (
+          <dialog open className="ds-dialog" aria-labelledby="mn-cancel-title" aria-modal="true" style={{ position:'fixed', inset:0, margin:'auto', width:'calc(100% - 32px)', maxWidth:380, boxSizing:'border-box', zIndex:10001, boxShadow:'0 0 0 100vmax rgba(0,0,0,.55)' }} onKeyDown={(e) => { if (e.key === 'Escape') setCancelOrderId(null) }}>
+            <div className="ds-form" style={{ gap:'.85rem' }}>
+              <h3 id="mn-cancel-title" style={{ margin:0 }}>{language.startsWith('pt') ? 'Cancelar pedido?' : '¿Cancelar pedido?'}</h3>
+              <p style={{ margin:0 }}>{language.startsWith('pt') ? 'Confirme se deseja cancelar este pedido.' : 'Confirme si desea cancelar este pedido.'}</p>
+              <div className="ds-form-actions" style={{ display:'flex', flexDirection:'column', gap:'.5rem' }}>
+                <Button className="danger" disabled={busy} onClick={() => { setCancelOrderId(null); void updateStatus(selected, 'cancelled') }}>{language.startsWith('pt') ? 'Confirmar cancelamento' : 'Confirmar cancelación'}</Button>
+                <Button className="secondary" onClick={() => setCancelOrderId(null)}>{language.startsWith('pt') ? 'Voltar' : 'Volver'}</Button>
+              </div>
+            </div>
+          </dialog>
+        )}
         <div className="ds-page-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
             <Button
@@ -379,7 +392,7 @@ export default function OrdersPage() {
                   <button type="button" className="mn-mobile-cancel" disabled={busy}
                     aria-label={language.startsWith('pt') ? 'Cancelar pedido' : 'Cancelar pedido'}
                     title="Cancelar pedido"
-                    onClick={() => { if (window.confirm(language.startsWith('pt') ? 'Deseja cancelar este pedido?' : '¿Desea cancelar este pedido?')) void updateStatus(selected, 'cancelled') }}>
+                    onClick={() => setCancelOrderId(selected.id)}>
                     <XCircle size={21} />
                   </button>
                 )}
