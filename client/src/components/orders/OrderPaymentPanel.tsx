@@ -67,6 +67,7 @@ export function OrderPaymentPanel({
 
   const [amountMinor, setAmountMinor] = useState<number | null>(null)
   const [method, setMethod] = useState<OrderPaymentMethod>('cash')
+  const [methodOpen, setMethodOpen] = useState(false)
   const [note, setNote] = useState('')
   const [dueDateInput, setDueDateInput] = useState('')
   const [instMode, setInstMode] = useState<'auto' | 'custom'>('auto')
@@ -289,11 +290,16 @@ export function OrderPaymentPanel({
 
   return (
     <section className="card ds-form no-print mn-payment-panel" style={{ maxWidth: '780px', gap: '0.85rem' }}>
-      <style>{`.mn-payment-short, .mn-condition-segments { display:none; }
+      <style>{`.mn-payment-short, .mn-condition-segments, .mn-method-trigger, .mn-method-sheet { display:none; }
 @media screen and (max-width:640px) {
 .mn-payment-panel { padding:.75rem !important; gap:.65rem !important; min-width:0; }
 .mn-payment-panel h3 { font-size:.95rem !important; }
-.mn-payment-panel .mn-condition-select { display:none !important; }
+.mn-payment-panel .mn-condition-select,.mn-payment-panel .mn-method-select { display:none !important; }
+.mn-payment-panel .mn-method-trigger { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:40px; padding:.5rem; border:1px solid var(--color-border); border-radius:8px; background:var(--color-surface); color:var(--color-text); font-size:13px; }
+.mn-payment-panel .mn-method-sheet { display:block; position:fixed; inset:0; z-index:10002; background:rgba(0,0,0,.55); }
+.mn-method-sheet .mn-method-content { position:absolute; bottom:0; left:0; right:0; background:var(--color-surface); color:var(--color-text); border-radius:18px 18px 0 0; padding:1rem 1rem max(1rem,env(safe-area-inset-bottom)); display:grid; gap:.4rem; max-height:85dvh; overflow:auto; }
+.mn-method-content button { display:flex; align-items:center; justify-content:space-between; min-height:44px; padding:.65rem; border:1px solid var(--color-border); border-radius:8px; background:var(--color-surface); color:var(--color-text); text-align:start; }
+.mn-method-content button[aria-pressed="true"] { border-color:var(--color-primary); font-weight:700; }
 .mn-payment-panel .mn-condition-segments { display:inline-flex; border:1px solid var(--color-border); border-radius:10px; padding:2px; gap:2px; }
 .mn-condition-segments button { border:0; border-radius:7px; background:transparent; color:var(--color-text); font-size:12px; font-weight:650; padding:6px 9px; min-height:32px; cursor:pointer; }
 .mn-condition-segments button[aria-pressed="true"] { background:var(--color-primary); color:#17191e; }
@@ -491,7 +497,8 @@ export function OrderPaymentPanel({
               </div>
               <div className="ds-field" style={{ margin: 0 }}>
                 <label htmlFor={`pay-method-${order.id}`}>{t('finance.method')}</label>
-                <select
+                <button type="button" className="mn-method-trigger" aria-haspopup="dialog" aria-expanded={methodOpen} disabled={busy} onClick={() => setMethodOpen(true)}>{t(`finance.method_${method}`)} <span aria-hidden="true">⌄</span></button>
+                <select className="mn-method-select"
                   id={`pay-method-${order.id}`}
                   value={method}
                   onChange={(e) => setMethod(e.target.value as OrderPaymentMethod)}
@@ -829,6 +836,15 @@ export function OrderPaymentPanel({
         </div>
       )}
 
+      {methodOpen && (
+        <div className="mn-method-sheet" onClick={() => setMethodOpen(false)}>
+          <div className="mn-method-content" role="dialog" aria-modal="true" aria-label={t('finance.method')} onClick={e => e.stopPropagation()} onKeyDown={e => { if(e.key === 'Escape') setMethodOpen(false) }}>
+            <strong>{t('finance.method')}</strong>
+            {PAYMENT_METHODS.map(m => <button key={m} type="button" aria-pressed={method === m} onClick={() => { setMethod(m); setMethodOpen(false) }}>{t(`finance.method_${m}`)}{method === m && <CheckCircle2 size={18}/>}</button>)}
+            <button type="button" onClick={() => setMethodOpen(false)}>{t('common.cancel')}</button>
+          </div>
+        </div>
+      )}
       {error && <p role="alert" style={{ margin: 0 }}>{error}</p>}
 
       {(order.payments?.length ?? 0) > 0 && (
