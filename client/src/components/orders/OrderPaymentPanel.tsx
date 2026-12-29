@@ -288,11 +288,27 @@ export function OrderPaymentPanel({
   }
 
   return (
-    <section className="card ds-form no-print" style={{ maxWidth: '780px', gap: '0.85rem' }}>
+    <section className="card ds-form no-print mn-payment-panel" style={{ maxWidth: '780px', gap: '0.85rem' }}>
+      <style>{`.mn-payment-short { display:none; }
+@media screen and (max-width:640px) {
+.mn-payment-panel { padding:.75rem !important; gap:.65rem !important; min-width:0; }
+.mn-payment-panel h3 { font-size:.95rem !important; }
+.mn-payment-panel .mn-payment-full { display:none; }
+.mn-payment-panel .mn-payment-short { display:inline; }
+.mn-payment-panel .mn-payment-summary,.mn-payment-panel .mn-payment-fields { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:.5rem !important; }
+.mn-payment-summary > .card { padding:.55rem !important; min-width:0; }
+.mn-payment-summary small,.mn-payment-summary label { font-size:.72rem !important; }
+.mn-payment-summary strong { font-size:clamp(.72rem,3.3vw,.95rem); overflow-wrap:anywhere; }
+.mn-payment-summary input { min-width:0; max-width:100%; box-sizing:border-box; font-size:12px !important; }
+.mn-payment-fields > .ds-field { min-width:0; }
+.mn-payment-fields > .ds-field:last-child { grid-column:1/-1; }
+.mn-payment-fields label { font-size:.8rem; }
+.mn-payment-fields input,.mn-payment-fields select { min-width:0; width:100%; box-sizing:border-box; font-size:13px; }
+}`}</style>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
         <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
           <Wallet size={18} />
-          {t('finance.orderControlTitle')}
+          <span className="mn-payment-full">{t('finance.orderControlTitle')}</span><span className="mn-payment-short">{locale.startsWith('pt') ? 'Controle de pagamentos' : 'Control de pagos'}</span>
         </h3>
         <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', alignItems: 'center' }}>
           {canEdit && order.status !== 'cancelled' && !isInvoiceActive ? (
@@ -382,7 +398,7 @@ export function OrderPaymentPanel({
         </div>
       )}
 
-      <div
+      <div className="mn-payment-summary"
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
@@ -445,7 +461,7 @@ export function OrderPaymentPanel({
       {canEdit && remainingAmount > 0 && order.status !== 'cancelled' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', paddingTop: '0.45rem', borderTop: '1px solid var(--color-border)' }}>
           <form onSubmit={(e) => void handleFormSubmit(e)} style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-            <div
+            <div className="mn-payment-fields"
               style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
