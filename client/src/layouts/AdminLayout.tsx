@@ -96,6 +96,11 @@ export default function AdminLayout({children}:{children:ReactNode}){
  .mn-admin-actions-toggle{display:none}
  .mn-admin-actions-panel{display:contents}
  @media(max-width:640px){
+  dialog.ds-sidebar.drawer[open]{display:flex;flex-direction:column;box-sizing:border-box;height:100dvh;max-height:100dvh;overflow:hidden;padding-bottom:max(12px,env(safe-area-inset-bottom));}
+  dialog.ds-sidebar.drawer[open] .ds-aside-head{flex-shrink:0;}
+  dialog.ds-sidebar.drawer[open] nav{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;}
+  dialog.ds-sidebar.drawer[open] .btn-logout{position:static;flex:0 0 auto;margin-top:8px;}
+
   .mn-admin-top{gap:.5rem;padding-inline:.75rem;min-width:0}
   .mn-admin-top .ds-menu,.mn-admin-actions-toggle{flex-shrink:0}
   .mn-admin-top .ds-panel-store-btn{min-width:0;padding:.5rem .65rem;gap:.25rem}
