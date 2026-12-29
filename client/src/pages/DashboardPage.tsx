@@ -82,6 +82,7 @@ export default function DashboardPage() {
     <section className="dashboard-page">
       <style>{`
         .dashboard-page .mn-rights-toggle { display:none; }
+        .dashboard-page .mn-sales-value { font-weight:inherit; }
         @media(max-width:640px) {
           .dashboard-page { gap:.85rem; min-width:0; }
           .dashboard-page .dashboard-grid, .dashboard-page .ds-links, .dashboard-page .ds-kv { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
@@ -89,6 +90,8 @@ export default function DashboardPage() {
           .dashboard-page .ds-metric { gap:.25rem; min-width:0; }
           .dashboard-page .ds-metric span { width:32px; height:32px; }
           .dashboard-page .ds-metric strong { font-size:1.15rem; overflow-wrap:anywhere; }
+          .dashboard-page .ds-metric strong .mn-sales-value { display:inline; font-size:clamp(.7rem,3.5vw,.95rem); font-weight:inherit; overflow-wrap:normal; white-space:normal; }
+          .dashboard-page .mn-shortcuts-heading, .dashboard-page .ds-links { display:none; }
           .dashboard-page .ds-kv dd { overflow-wrap:anywhere; }
           .dashboard-page .ds-links a { padding:.55rem .45rem; min-height:44px; gap:.35rem; min-width:0; font-size:.8rem; overflow-wrap:anywhere; }
           .dashboard-page .ds-links a svg { flex-shrink:0; }
@@ -140,7 +143,7 @@ export default function DashboardPage() {
             title={t('dashboard.totalSales')}
             value={
               salesTotal !== null
-                ? formatAmount(salesTotal, company?.currency ?? 'PYG', locale)
+                ? <b className="mn-sales-value">{formatAmount(salesTotal, company?.currency ?? 'PYG', locale)}</b>
                 : '—'
             }
           />
@@ -184,7 +187,7 @@ export default function DashboardPage() {
 
       {!!links.length && (
         <>
-          <h2>{t('ui.shortcuts')}</h2>
+          <h2 className="mn-shortcuts-heading">{t('ui.shortcuts')}</h2>
           <div className="ds-links">
             {links.map(([path, key, Icon]) => (
               <Link key={path} to={path}>
