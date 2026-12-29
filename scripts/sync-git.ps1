@@ -31,6 +31,26 @@ function Write-SyncLog {
     Add-Content -Path $LogPath -Value $line -Encoding UTF8
 }
 
+function Invoke-Git {
+    param(
+        [Parameter(ValueFromRemainingArguments = $true)]
+        [string[]]$GitArgs
+    )
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $out = & git @GitArgs 2>&1
+        $code = $LASTEXITCODE
+        return [pscustomobject]@{
+            ExitCode = $code
+            Output   = ($out | ForEach-Object { $_.ToString() })
+        }
+    }
+    finally {
+        $ErrorActionPreference = $prevEap
+    }
+}
+
 function Read-PreviousStatus {
     if (Test-Path $StatusPath) {
         try {
@@ -168,9 +188,9 @@ try {
         exit 4
     }
 
-    $fetchOutput = & git fetch $Remote --prune 2>&1
-    if ($LASTEXITCODE -ne 0) {
-        $msg = "Falha ao executar git fetch ${Remote}: $($fetchOutput -join ' ')"
+    $fetchRes = Invoke-Git fetch $Remote --prune
+    if ($fetchRes.ExitCode -ne 0) {
+        $msg = "Falha ao executar git fetch ${Remote}: $($fetchRes.Output -join ' ')"
         Save-SyncStatus -State "fetch-error" -Message $msg -CurrentBranch $currentBranch
         Write-SyncLog -Level "ERROR" -Message $msg
         Write-Output $msg
@@ -197,9 +217,9 @@ try {
     }
 
     if ($behind -gt 0 -and $ahead -eq 0 -and -not $isDirty) {
-        $pullOut = & git pull --ff-only $Remote $Branch 2>&1
-        if ($LASTEXITCODE -ne 0) {
-            $msg = "Falha no pull fast-forward: $($pullOut -join ' ')"
+        $pullRes = Invoke-Git pull --ff-only $Remote $Branch
+        if ($pullRes.ExitCode -ne 0) {
+            $msg = "Falha no pull fast-forward: $($pullRes.Output -join ' ')"
             Save-SyncStatus -State "pull-error" -Message $msg -Ahead $ahead -Behind $behind -Dirty $isDirty -CurrentBranch $currentBranch -LocalHead $localHead -RemoteHead $remoteHead
             Write-SyncLog -Level "ERROR" -Message $msg
             Write-Output $msg
@@ -214,9 +234,9 @@ try {
     }
 
     if ($behind -eq 0 -and $ahead -gt 0 -and -not $isDirty) {
-        $pushOut = & git push $Remote $Branch 2>&1
-        if ($LASTEXITCODE -ne 0) {
-            $msg = "Falha no push para ${Remote}/${Branch}: $($pushOut -join ' ')"
+        $pushRes = Invoke-Git push $Remote $Branch
+        if ($pushRes.ExitCode -ne 0) {
+            $msg = "Falha no push para ${Remote}/${Branch}: $($pushRes.Output -join ' ')"
             Save-SyncStatus -State "push-error" -Message $msg -Ahead $ahead -Behind $behind -Dirty $isDirty -CurrentBranch $currentBranch -LocalHead $localHead -RemoteHead $remoteHead
             Write-SyncLog -Level "ERROR" -Message $msg
             Write-Output $msg
@@ -231,13 +251,13 @@ try {
 
     if ($behind -eq 0 -and $isDirty) {
         if (-not $Auto -and -not [string]::IsNullOrWhiteSpace($CommitMessage)) {
-            & git add -A
-            if ($LASTEXITCODE -ne 0) { throw "Falha em git add -A" }
-            & git commit -m $CommitMessage
-            if ($LASTEXITCODE -ne 0) { throw "Falha em git commit" }
-            $pushOut = & git push $Remote $Branch 2>&1
-            if ($LASTEXITCODE -ne 0) {
-                $msg = "Commit local criado, mas falha no push: $($pushOut -join ' ')"
+            $addRes = Invoke-Git add -A
+            if ($addRes.ExitCode -ne 0) { throw "Falha em git add -A: $($addRes.Output -join ' ')" }
+            $commitRes = Invoke-Git commit -m $CommitMessage
+            if ($commitRes.ExitCode -ne 0) { throw "Falha em git commit: $($commitRes.Output -join ' ')" }
+            $pushRes = Invoke-Git push $Remote $Branch
+            if ($pushRes.ExitCode -ne 0) {
+                $msg = "Commit local criado, mas falha no push: $($pushRes.Output -join ' ')"
                 Save-SyncStatus -State "push-error" -Message $msg -Ahead ($ahead + 1) -Behind 0 -Dirty $false -CurrentBranch $currentBranch -LocalHead $localHead -RemoteHead $remoteHead
                 Write-SyncLog -Level "ERROR" -Message $msg
                 Write-Output $msg
