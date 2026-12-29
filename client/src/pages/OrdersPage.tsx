@@ -52,8 +52,6 @@ export default function OrdersPage() {
   >(null)
   const [selected, setSelected] = useState<Order | null>(null)
   const [cancelOrderId, setCancelOrderId] = useState<string | null>(null)
-  const [paymentCondition, setPaymentCondition] = useState<'cash' | 'credit'>('cash')
-  const [invoiceDueDate, setInvoiceDueDate] = useState('')
   const [showCancelInvoice, setShowCancelInvoice] = useState(false)
   const [cancelReason, setCancelReason] = useState('')
   const [hasFinanceModule, setHasFinanceModule] = useState(false)
@@ -188,14 +186,11 @@ export default function OrdersPage() {
     setBusy(true)
     setError(null)
     try {
-      const dueDate =
-        paymentCondition === 'credit' && invoiceDueDate
-          ? new Date(`${invoiceDueDate}T23:59:59.000Z`).toISOString()
-          : undefined
+      const paymentCondition = order.paymentCondition === 'credit' ? 'credit' : 'cash'
+      const dueDate = paymentCondition === 'credit' ? order.dueDate : undefined
       const updated = await api.orders.invoice(order.id, { paymentCondition, dueDate })
       setRows((prev) => prev?.map((o) => (o.id === updated.id ? updated : o)))
       setSelected(updated)
-      setInvoiceDueDate('')
     } catch {
       setError(t('orders.loadError'))
     } finally {
@@ -237,6 +232,14 @@ export default function OrdersPage() {
 
     return (
       <section className="dashboard-page">
+        <style>{`
+          @media screen and (max-width:767px) {
+            .mn-order-back-label { display:none; }
+            .mn-ticket-actions { border-top:1px solid var(--color-border); padding-top:10px; justify-content:flex-end; }
+            .mn-ticket-actions > small { width:100%; text-align:right; color:var(--color-text-secondary); }
+            .mn-ticket-actions > button { flex:1; font-size:12px; }
+          }
+        `}</style>
         {cancelOrderId === selected.id && (
           <dialog open className="ds-dialog" aria-labelledby="mn-cancel-title" aria-modal="true" style={{ position:'fixed', inset:0, margin:'auto', width:'calc(100% - 32px)', maxWidth:380, boxSizing:'border-box', zIndex:10001, boxShadow:'0 0 0 100vmax rgba(0,0,0,.55)' }} onKeyDown={(e) => { if (e.key === 'Escape') setCancelOrderId(null) }}>
             <div className="ds-form" style={{ gap:'.85rem' }}>
@@ -253,73 +256,18 @@ export default function OrdersPage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
             <Button
               className="quiet"
+              aria-label={t('orders.backToList')}
               onClick={() => {
                 setSelected(null)
                 setShowCancelInvoice(false)
               }}
             >
               <ArrowLeft size={16} />
-              {t('orders.backToList')}
+              <span className="mn-order-back-label">{t('orders.backToList')}</span>
             </Button>
             <h1 style={{ margin: 0 }}>#{selected.id.slice(0, 8).toUpperCase()}</h1>
           </div>
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-            <Button className="secondary" onClick={() => window.print()}>
-              <Printer size={16} />
-              {t(selected.invoiced ? 'orders.printInvoice' : 'orders.printTicket')}
-            </Button>
-            {canCancel && isInvoiceActive && (
-              <Button
-                className="danger"
-                disabled={busy}
-                onClick={() => setShowCancelInvoice((v) => !v)}
-              >
-                <FileX2 size={16} />
-                {t(within48h ? 'orders.cancelInvoiceAction' : 'orders.issueCreditNoteAction')}
-              </Button>
-            )}
-            {canEdit && !isInvoiceActive && selected.status !== 'cancelled' && (
-              <>
-                <select
-                  aria-label={t('orders.paymentCondition')}
-                  value={paymentCondition}
-                  onChange={(e) => setPaymentCondition(e.target.value as 'cash' | 'credit')}
-                  style={{
-                    padding: '0.5rem 0.75rem',
-                    borderRadius: '10px',
-                    border: '1px solid var(--color-border)',
-                    background: 'var(--color-surface)',
-                    color: 'var(--color-text)',
-                    fontSize: 'var(--text-sm)',
-                    fontWeight: 600,
-                  }}
-                >
-                  <option value="cash">{t('orders.paymentCash')}</option>
-                  <option value="credit">{t('orders.paymentCredit')}</option>
-                </select>
-                {paymentCondition === 'credit' && (
-                  <input
-                    type="date"
-                    aria-label={t('finance.dueDate')}
-                    value={invoiceDueDate}
-                    onChange={(e) => setInvoiceDueDate(e.target.value)}
-                    style={{
-                      padding: '0.45rem 0.65rem',
-                      borderRadius: '10px',
-                      border: '1px solid var(--color-border)',
-                      background: 'var(--color-surface)',
-                      color: 'var(--color-text)',
-                      fontSize: 'var(--text-sm)',
-                    }}
-                  />
-                )}
-                <Button disabled={busy} onClick={() => void handleInvoice(selected)}>
-                  <FileCheck2 size={16} />
-                  {t(selected.invoiced ? 'orders.reissueInvoiceAction' : 'orders.invoiceAction')}
-                </Button>
-              </>
-            )}
-          </div>
+
         </div>
 
         <div className="ds-form" style={{ gap: '1rem' }}>
@@ -452,6 +400,31 @@ export default function OrdersPage() {
             locale={locale}
             formattedDate={formatDate(selected.createdAt)}
           />
+          <div className="no-print mn-ticket-actions" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            <Button className="secondary" onClick={() => window.print()}>
+              <Printer size={16} />
+              {t(selected.invoiced ? 'orders.printInvoice' : 'orders.printTicket')}
+            </Button>
+            {canCancel && isInvoiceActive && (
+              <Button
+                className="danger"
+                disabled={busy}
+                onClick={() => setShowCancelInvoice((v) => !v)}
+              >
+                <FileX2 size={16} />
+                {t(within48h ? 'orders.cancelInvoiceAction' : 'orders.issueCreditNoteAction')}
+              </Button>
+            )}
+            {canEdit && !isInvoiceActive && selected.status !== 'cancelled' && (
+              <>
+                <small>{t(selected.paymentCondition === 'credit' ? 'orders.paymentCredit' : 'orders.paymentCash')}</small>
+                <Button disabled={busy} onClick={() => void handleInvoice(selected)}>
+                  <FileCheck2 size={16} />
+                  {t(selected.invoiced ? 'orders.reissueInvoiceAction' : 'orders.invoiceAction')}
+                </Button>
+              </>
+            )}
+          </div>
         </div>
       </section>
     )
