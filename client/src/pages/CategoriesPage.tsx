@@ -670,6 +670,7 @@ Reglas:
 .mn-categories .mn-category-list tbody td:nth-last-child(4) button,.mn-categories .mn-category-list tbody td:last-child button { font-size:12px !important; min-height:32px; }
 .mn-categories .mn-category-list tbody tr.mn-main-category td:last-child { grid-row:2; grid-column:1/-1; }
 .mn-categories .mn-category-list tbody tr.mn-main-category td:nth-last-child(4) { grid-row:3; grid-column:1; }
+.mn-categories .mn-category-list .mn-main-category button[aria-expanded="true"] { background:color-mix(in srgb, var(--color-surface) 92%, var(--color-primary) 8%) !important; color:var(--color-text, currentColor) !important; border:1px solid var(--color-border) !important; box-shadow:none; }
 .mn-categories .mn-category-list tbody tr.mn-main-category td:nth-last-child(2) { grid-row:3; grid-column:2; }
 
 }`}</style>
