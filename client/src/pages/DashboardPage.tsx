@@ -110,7 +110,7 @@ export default function DashboardPage() {
   return (
     <section className="dashboard-page">
       <style>{`
-        .dashboard-page .mn-rights-toggle { display:none; }
+        .dashboard-page .mn-rights-toggle, .dashboard-page .mn-region { display:none; }
         .dashboard-page .mn-sales-value { font-weight:inherit; }
         .dashboard-page .mn-trend { position:absolute; right:.65rem; top:.8rem; font-size:.75rem; font-weight:650; }
         .dashboard-page .mn-commercial-metric { position:relative; min-width:0; }
@@ -118,6 +118,10 @@ export default function DashboardPage() {
         .dashboard-page .mn-period { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; font-size:.8rem; }
         .dashboard-page .mn-period select { max-width:100%; padding:.45rem; color:var(--color-text); background:var(--color-surface); border:1px solid var(--color-border); border-radius:8px; }
         @media(max-width:640px) {
+          .dashboard-page .mn-region { display:block; font-size:.75rem; color:var(--color-text-secondary); }
+          .dashboard-page .mn-period { justify-content:space-between; }
+          .dashboard-page .mn-period select { margin-left:auto; max-width:52%; }
+          .dashboard-page .mn-period small { flex-basis:100%; }
           .dashboard-page .mn-company-summary { display:none; }
           .dashboard-page { gap:.85rem; min-width:0; }
           .dashboard-page .dashboard-grid, .dashboard-page .ds-links, .dashboard-page .ds-kv { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
@@ -142,7 +146,7 @@ export default function DashboardPage() {
         @media(max-width:340px) { .dashboard-page .ds-links { grid-template-columns:minmax(0,1fr); } }
       `}</style>
       <div className="ds-page-head">
-        <h1>{t('dashboard.title')}</h1>
+        <div><h1>{t('dashboard.title')}</h1>{company && <small className="mn-region">{company.country} · {company.currency}</small>}</div>
         {company && <Badge status={company.status} />}
       </div>
 
