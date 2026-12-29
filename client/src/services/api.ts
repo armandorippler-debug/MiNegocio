@@ -19,7 +19,11 @@ import type {
   PromoSlide,
 } from '../../../shared/types'
 
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://127.0.0.1:4000'
+const API_BASE =
+  import.meta.env.VITE_API_BASE ||
+  (typeof window !== 'undefined'
+    ? `http://${window.location.hostname}:4000`
+    : 'http://127.0.0.1:4000')
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = sessionStorage.getItem('minenegocio-token')

@@ -6,10 +6,13 @@ export default defineConfig({
   server: {
     port: 3000,
     strictPort: true,
-    host: '127.0.0.1',
+    host: true,
     hmr: {
-      port: 3000,
       overlay: false
+    },
+    proxy: {
+      '/api': 'http://127.0.0.1:4000',
+      '/uploads': 'http://127.0.0.1:4000'
     }
   },
   preview: {host:'127.0.0.1'},

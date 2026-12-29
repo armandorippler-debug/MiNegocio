@@ -22,15 +22,48 @@ import reports from './routes/reports.ts'
 import finance from './routes/finance.ts'
 import importRoutes from './routes/import.ts'
 const app = express()
-const origins = ['http://127.0.0.1:3000', 'http://localhost:3000']
+const isLanDev =
+  process.env.NODE_ENV === 'development' && process.env.TEST_PRODUCTION !== '1'
+
+function isPrivateLanHost(host: string) {
+  return (
+    host === '127.0.0.1' ||
+    host === 'localhost' ||
+    /^192\.168\.\d{1,3}\.\d{1,3}$/.test(host) ||
+    /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host) ||
+    /^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/.test(host)
+  )
+}
+
+function isAllowedOrigin(origin: string) {
+  if (origin === 'http://127.0.0.1:3000' || origin === 'http://localhost:3000') return true
+  if (!isLanDev) return false
+  try {
+    const parsed = new URL(origin)
+    return parsed.protocol === 'http:' && parsed.port === '3000' && isPrivateLanHost(parsed.hostname)
+  } catch {
+    return false
+  }
+}
+
 app.use((req, res, next) => {
   const origin = req.get('origin')
-  if (!['127.0.0.1', 'localhost'].includes(req.hostname) || (origin && !origins.includes(origin)))
-    return res.sendStatus(403)
+  const hostAllowed = isLanDev
+    ? isPrivateLanHost(req.hostname)
+    : ['127.0.0.1', 'localhost'].includes(req.hostname)
+  if (!hostAllowed || (origin && !isAllowedOrigin(origin))) return res.sendStatus(403)
   res.set('Cache-Control', 'no-store')
   next()
 })
-app.use(cors({ origin: origins }), express.json({ limit: '10mb' }))
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || isAllowedOrigin(origin)) return callback(null, true)
+      return callback(null, false)
+    },
+  }),
+  express.json({ limit: '10mb' }),
+)
 const uploadsDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'uploads')
 app.use(
   '/uploads',
