@@ -359,7 +359,9 @@ export default function QuotesPage() {
       <style>{`
 .mn-quote-meta { display:none; }
 @media (max-width: 767px) {
-  .mn-quote-list .ds-scroll { overflow:visible; }
+  .mn-quote-list .ds-scroll { overflow:visible; background:transparent; border:0; border-radius:0; box-shadow:none; padding:0; }
+  .mn-quote-list .ds-table { background:transparent; border:0; border-radius:0; box-shadow:none; padding:0; }
+  .mn-quote-list tbody tr { background:var(--color-surface, #fff); }
   .mn-quote-list table, .mn-quote-list tbody { display:block; width:100%; min-width:0; }
   .mn-quote-list thead { display:none; }
   .mn-quote-list tbody tr { position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; padding:10px; margin-bottom:8px; border:1px solid var(--color-border); border-radius:10px; }
