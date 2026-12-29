@@ -356,7 +356,14 @@ export default function QuotesPage() {
 
   return (
     <section className="dashboard-page">
-      <div className="ds-page-head">
+      <style>{`
+@media (max-width: 767px) {
+  .mn-quotes-head { display:flex; flex-direction:row; align-items:center; justify-content:space-between; gap:.5rem; flex-wrap:wrap; }
+  .mn-quotes-head > button { width:auto; min-height:36px; padding:6px 10px; font-size:12px; gap:5px; white-space:nowrap; }
+  .mn-quotes-head > button svg { width:14px; height:14px; }
+}
+`}</style>
+      <div className="ds-page-head mn-quotes-head">
         <h1>{t('quotes.title')}</h1>
         {canCreate && customers.length > 0 && (
           <Button onClick={() => setCreating(true)}>
