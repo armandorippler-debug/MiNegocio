@@ -662,6 +662,7 @@ Reglas:
 .mn-categories .mn-category-list tbody td:last-child button { white-space:normal !important; }
 .mn-categories .mn-category-list tbody tr { grid-template-columns:minmax(0,1fr) auto; align-items:center; }
 .mn-categories .mn-category-list tbody td:nth-last-child(5) { grid-column:1/-1; grid-row:1; padding-left:.7rem !important; }
+.mn-categories .mn-category-list tbody tr:has(> td > input[type="checkbox"]) td:nth-last-child(5) { padding-left:1.2rem !important; }
 .mn-categories .mn-category-list tbody td:nth-last-child(5) .ds-name { width:100%; max-width:none; word-break:normal; overflow-wrap:break-word; line-height:1.35; }
 .mn-categories .mn-category-list tbody td:nth-last-child(5) .ds-name img { flex-shrink:0; }
 .mn-categories .mn-category-list tbody td:nth-last-child(4) { grid-column:1; grid-row:2; }
