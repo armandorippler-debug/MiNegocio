@@ -105,6 +105,13 @@ export default function OrdersPage() {
   const formatDate = (iso: string) =>
     new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso))
 
+  const formatMobileDate = (iso: string) => {
+    const date = new Date(iso)
+    const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', ...(date.getFullYear() !== new Date().getFullYear() ? { year: '2-digit' as const } : {}) }).format(date)
+    const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date)
+    return day + ' · ' + time
+  }
+
   const summary = useMemo(() => {
     const counts = { unpaid: 0, partial: 0, paid: 0, overdue: 0 }
     let totalSales = 0
@@ -622,7 +629,7 @@ export default function OrdersPage() {
             {filteredRows.filter(o => [o.id,o.customerName,o.invoiceNumber,formatAmount(o.total,o.currency,locale),formatDate(o.createdAt)].some(v=>String(v ?? '').toLowerCase().includes(mobileQuery.trim().toLowerCase()))).map(o=>{
               const fin=getOrderFinanceSnapshot(o)
               return <button type="button" className="card mn-order-card" key={o.id} onClick={()=>setSelected(o)}>
-                <div className="mn-order-line mn-order-heading"><strong className="ds-name"><ShoppingBag size={16}/>#{o.id.slice(0,8).toUpperCase()}</strong><small className="mn-order-date">{formatDate(o.createdAt)}</small><ChevronRight size={18}/></div>
+                <div className="mn-order-line mn-order-heading"><strong className="ds-name"><ShoppingBag size={16}/>#{o.id.slice(0,8).toUpperCase()}</strong><small className="mn-order-date">{formatMobileDate(o.createdAt)}</small><ChevronRight size={18}/></div>
                 <strong>{o.customerName || '—'}</strong>
                 <div className="mn-order-line"><strong className="mn-order-price">{formatAmount(o.total,o.currency,locale)}</strong></div>
                 {canViewFinance && fin.paidAmount>0 && fin.remainingAmount>0 && <small>{t('finance.remainingAmount')}: {formatAmount(fin.remainingAmount,o.currency,locale)}</small>}
