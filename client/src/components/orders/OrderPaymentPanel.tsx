@@ -591,6 +591,14 @@ export function OrderPaymentPanel({
   .mn-installment-row > input, .mn-installment-row > :not(small):not(button) { grid-row:2; }
   .mn-installment-row input[type=date] { font-size:11px !important; padding:4px !important; }
   .mn-installment-schedule > div:last-child { border-top:1px solid var(--color-border); padding-top:10px; }
+  .mn-installment-schedule { border:0 !important; border-top:1px solid var(--color-border) !important; border-radius:0 !important; padding:12px 0 0 !important; }
+  .mn-installment-schedule .mn-installment-auto { border:0; border-top:1px solid var(--color-border); border-radius:0; padding:12px 0; }
+  .mn-installment-row { border:0; border-top:1px solid var(--color-border); border-radius:0; padding:8px 0; }
+  .mn-installment-schedule .mn-installment-auto > button { background:transparent; color:var(--color-text, #252936); border:1px solid var(--color-border); box-shadow:none; }
+  .mn-installment-schedule > div:first-of-type > div > button { background:transparent !important; color:var(--color-text, #252936) !important; border:0 !important; border-bottom:2px solid transparent !important; border-radius:0 !important; box-shadow:none !important; }
+  .mn-installment-schedule > div:first-of-type > div > button:not(.secondary) { border-bottom-color:currentColor !important; font-weight:700; }
+  .mn-installment-schedule > div:first-of-type > button { background:transparent !important; border:0 !important; box-shadow:none !important; color:var(--color-text, #252936) !important; }
+
 
 }
 `}</style>
