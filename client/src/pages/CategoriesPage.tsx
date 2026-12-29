@@ -614,7 +614,37 @@ Reglas:
   }
 
   return (
-    <section className="dashboard-page">
+    <section className="dashboard-page mn-categories">
+      <style>{`@media (max-width:640px) {
+.mn-categories .ds-page-head { gap:.5rem; margin-bottom:.65rem; }
+.mn-categories .ds-page-head > div { flex-wrap:nowrap !important; width:100%; }
+.mn-categories .ds-page-head button { width:auto !important; flex:1; min-width:0; padding:.45rem .4rem; font-size:12px; min-height:38px; }
+.mn-categories .ds-prompt-box { padding:.65rem !important; margin-bottom:.65rem !important; }
+.mn-categories .ds-prompt-box summary { font-size:13px; gap:.4rem; }
+.mn-categories .ds-prompt-box .ds-form { gap:.55rem; margin-top:.5rem !important; }
+.mn-categories .ds-prompt-box .ds-form-grid { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:.5rem; }
+.mn-categories .ds-prompt-box .ds-form-span { grid-column:1/-1; }
+.mn-categories .ds-prompt-box label { font-size:12px; }
+.mn-categories .ds-prompt-box input,.mn-categories .ds-prompt-box select { min-width:0; width:100%; font-size:13px; padding:.45rem; min-height:36px; }
+.mn-categories #cat-prompt-output { height:90px; min-height:90px; font-size:12px; }
+.mn-categories .ds-prompt-box .ds-form-actions { display:flex; flex-wrap:wrap; gap:.4rem; }
+.mn-categories .ds-prompt-box .ds-form-actions button { width:auto !important; padding:.4rem; min-height:36px; font-size:12px; }
+.mn-categories .mn-category-list { overflow:visible; }
+.mn-categories .mn-category-list table,.mn-categories .mn-category-list tbody { display:block; width:100%; min-width:0 !important; }
+.mn-categories .mn-category-list thead { display:block; }
+.mn-categories .mn-category-list thead tr { display:flex; }
+.mn-categories .mn-category-list thead th { display:none; }
+.mn-categories .mn-category-list thead th:has(input) { display:block; padding:.25rem .5rem; }
+.mn-categories .mn-category-list tbody tr { display:grid; grid-template-columns: minmax(0,1fr) auto; gap:.3rem .5rem; position:relative; padding:.65rem; margin-bottom:.45rem; border:1px solid var(--color-border); border-radius:10px; }
+.mn-categories .mn-category-list tbody td { display:block; min-width:0; padding:0 !important; border:0; white-space:normal !important; }
+.mn-categories .mn-category-list tbody td:has(>input) { position:absolute; top:.35rem; left:.35rem; z-index:1; }
+.mn-categories .mn-category-list .ds-name { display:flex; align-items:center; gap:.5rem; font-size:14px; white-space:normal; overflow-wrap:anywhere; }
+.mn-categories .mn-category-list .ds-name img { width:52px !important; height:52px !important; object-fit:contain !important; }
+.mn-categories .mn-category-list tbody td:nth-last-child(3) { display:none; }
+.mn-categories .mn-category-list tbody td:nth-last-child(4) button { white-space:normal !important; }
+.mn-categories .mn-category-list tbody td:last-child > div { flex-wrap:wrap !important; justify-content:flex-end; }
+.mn-categories .mn-category-list tbody td:last-child button { white-space:normal !important; }
+}`}</style>
       <div className="ds-page-head">
         <h1>{t('categories.title')}</h1>
         {canCreate && (
@@ -775,7 +805,7 @@ Reglas:
             )}
           </div>
 
-          <div className="ds-scroll">
+          <div className="ds-scroll mn-category-list">
             <table>
               <thead>
                 <tr>
