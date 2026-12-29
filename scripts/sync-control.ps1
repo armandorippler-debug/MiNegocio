@@ -30,7 +30,7 @@ switch ($Action) {
             exit 0
         }
         $proc = Start-Process -FilePath "powershell.exe" `
-            -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", $DaemonScript, "-IntervalSeconds", "$IntervalSeconds") `
+            -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", "`"$DaemonScript`"", "-IntervalSeconds", "$IntervalSeconds") `
             -WorkingDirectory $RepoRoot `
             -WindowStyle Hidden `
             -PassThru
