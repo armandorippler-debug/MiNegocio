@@ -351,6 +351,7 @@ export default function OrdersPage() {
 .mn-order-progress h3 { font-size:.95rem; }
 .mn-order-progress .order-tracker { display:flex !important; flex-direction:row !important; align-items:flex-start; gap:0 !important; padding:0 !important; }
 .mn-order-progress .order-step { display:flex !important; flex:1; min-width:0; flex-direction:column !important; align-items:center; position:relative; gap:.3rem !important; }
+.mn-order-progress .order-step { background:transparent !important; border:0 !important; box-shadow:none !important; padding:0 !important; border-radius:0 !important; margin:0 !important; }
 .mn-order-progress .order-step::before { content:none !important; }
 .mn-order-progress .order-step:not(:last-child)::after { content:""; position:absolute; top:17px; left:calc(50% + 17px); width:calc(100% - 34px); height:2px; background:var(--color-border); }
 .mn-order-progress .order-step.is-done::after { background:var(--color-primary); }
