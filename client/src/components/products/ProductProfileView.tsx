@@ -41,31 +41,48 @@ export function ProductProfileView({
   const currentImg = product.images[photoIdx]
 
   return (
-    <div className="ds-form" style={{ gap: '1rem' }}>
+    <div className="ds-form mn-product-profile" style={{ gap: '1rem' }}>
+      <style>{`
+        @media(max-width:640px){
+          .mn-product-profile{min-width:0;max-width:100%}
+          .mn-product-profile .ds-page-head{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:.5rem;min-width:0}
+          .mn-product-profile .ds-page-head .ds-btn{width:auto;min-width:40px;min-height:40px;padding:.5rem;flex-shrink:0}
+          .mn-product-profile .mn-action-label{display:none}
+          .mn-product-profile .mn-profile-actions{flex-wrap:nowrap!important;gap:.4rem!important}
+          .mn-product-profile .mn-profile-card{grid-template-columns:minmax(0,1fr)!important;gap:1rem!important;min-width:0;max-width:100%;box-sizing:border-box;padding:.75rem}
+          .mn-product-profile .mn-profile-card > div{min-width:0}
+          .mn-product-profile .mn-main-photo{width:100%;max-width:260px;box-sizing:border-box;align-self:center}
+          .mn-product-profile .mn-thumbnails{justify-content:center}
+          .mn-product-profile h2{font-size:1.15rem;overflow-wrap:anywhere}
+          .mn-product-profile .ds-kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+          .mn-product-profile .ds-kv > div{min-width:0;overflow-wrap:anywhere}
+          .mn-product-profile .ds-kv dd{margin-inline-start:0}
+        }
+      `}</style>
       <div className="ds-page-head">
-        <Button className="quiet" onClick={onBack}>
+        <Button className="quiet" onClick={onBack} aria-label={t('products.backToList')} title={t('products.backToList')}>
           <ArrowLeft size={16} />
-          {t('products.backToList')}
+          <span className="mn-action-label">{t('products.backToList')}</span>
         </Button>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <div className="mn-profile-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
           <Badge status={product.status === 'published' ? 'active' : 'pending'} />
           {canEdit && (
-            <Button className="secondary" onClick={onEdit}>
+            <Button className="secondary" onClick={onEdit} aria-label={t('products.editProduct')} title={t('products.editProduct')}>
               <Pencil size={15} />
-              {t('products.editProduct')}
+              <span className="mn-action-label">{t('products.editProduct')}</span>
             </Button>
           )}
           {canDelete && (
-            <Button className="danger" onClick={onDelete}>
+            <Button className="danger" onClick={onDelete} aria-label={t('common.delete')} title={t('common.delete')}>
               <Trash2 size={15} />
-              {t('common.delete')}
+              <span className="mn-action-label">{t('common.delete')}</span>
             </Button>
           )}
         </div>
       </div>
 
       <div
-        className="card"
+        className="card mn-profile-card"
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
@@ -73,7 +90,7 @@ export function ProductProfileView({
         }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          <div
+          <div className="mn-main-photo"
             style={{
               aspectRatio: '1 / 1',
               borderRadius: '14px',
@@ -96,7 +113,7 @@ export function ProductProfileView({
             )}
           </div>
           {product.images.length > 1 && (
-            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <div className="mn-thumbnails" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
               {product.images.map((img, i) => (
                 <button
                   key={`${img}-${i}`}
