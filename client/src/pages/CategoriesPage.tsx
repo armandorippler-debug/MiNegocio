@@ -646,7 +646,8 @@ Reglas:
 .mn-categories .mn-category-list thead { display:none !important; }
 .mn-categories .mn-category-panel > div:first-child { gap:.5rem !important; }
 .mn-categories .mn-category-panel .ds-search { flex:1 1 0 !important; min-width:0; }
-.mn-categories .mn-mobile-select-all { display:block; flex:0 0 20px; width:20px; height:20px; margin:0 .15rem; }
+.mn-categories .mn-mobile-select-all { display:flex; align-items:center; gap:.35rem; flex:0 0 auto; font-size:12px; white-space:nowrap; cursor:pointer; margin:0 .15rem; }
+.mn-categories .mn-mobile-select-all input { width:18px; height:18px; margin:0; flex-shrink:0; }
 .mn-categories .mn-category-list thead tr { display:flex; }
 .mn-categories .mn-category-list thead th { display:none; }
 .mn-categories .mn-category-list thead th:has(input) { display:block; padding:.25rem .5rem; }
@@ -771,7 +772,7 @@ Reglas:
       ) : (
         <section className="ds-table mn-category-panel">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.65rem' }}>
-            {canDelete && <input className="mn-mobile-select-all" type="checkbox" aria-label={t('common.selectAll')} checked={allVisibleChecked} onChange={toggleCheckAll} />}
+            {canDelete && <label className="mn-mobile-select-all"><input type="checkbox" checked={allVisibleChecked} onChange={toggleCheckAll} /><span>{t('common.selectAll')}</span></label>}
             <label className="ds-search" style={{ margin: 0, flex: '1 1 240px' }}>
               <Search size={18} />
               <input
