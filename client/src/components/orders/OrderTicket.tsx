@@ -59,6 +59,13 @@ export function OrderTicket({
           .order-ticket .mn-ticket-cell-label { display:block; font-size:10px; color:var(--color-text-secondary); font-weight:400; }
           .order-ticket .order-ticket-totals { width:100% !important; min-width:0 !important; margin-left:0 !important; font-size:12px; box-sizing:border-box; }
           .order-ticket .order-ticket-grand { font-size:14px; }
+          .order-ticket > .ds-scroll, .order-ticket .order-ticket-table, .order-ticket .order-ticket-table tbody { border:0 !important; border-radius:0 !important; box-shadow:none !important; background:transparent !important; padding:0 !important; }
+          .order-ticket .order-ticket-table tr { grid-template-columns:minmax(0,.5fr) minmax(0,1.25fr) minmax(0,1.25fr); border:0; border-bottom:1px solid var(--color-border); border-radius:0; box-shadow:none; padding:10px 4px; }
+          .order-ticket .order-ticket-table tr:nth-child(even) { background:color-mix(in srgb, var(--color-text) 3%, transparent); }
+          .order-ticket .order-ticket-table td:not(:nth-child(2)) { font-size:11px; white-space:nowrap !important; overflow-wrap:normal; }
+          .order-ticket .order-ticket-table td:nth-child(n+3) { text-align:right !important; }
+          .order-ticket .order-ticket-table td .mn-ticket-cell-label { white-space:normal; }
+
         }
       `}</style>
       <header className="order-ticket-head">
