@@ -433,6 +433,7 @@ export default function OrdersPage() {
 .mn-orders .mn-order-line { display:flex; align-items:center; justify-content:space-between; gap:.5rem; flex-wrap:wrap; }
 .mn-orders .mn-order-card small { color:var(--color-text-secondary); font-size:.75rem; }
 .mn-orders .mn-order-card strong { overflow-wrap:anywhere; }
+.mn-orders .mn-order-price { font-size:1.125rem; font-weight:750; }
 .mn-orders .mn-order-badges { display:flex; flex-wrap:wrap; gap:.35rem; }
 .mn-orders .mn-order-badges { gap:.25rem; }
 .mn-orders .mn-order-badges > * { font-size:10px !important; padding:3px 6px !important; line-height:1.3 !important; min-height:0 !important; white-space:nowrap; }
@@ -619,7 +620,7 @@ export default function OrdersPage() {
               return <button type="button" className="card mn-order-card" key={o.id} onClick={()=>setSelected(o)}>
                 <div className="mn-order-line"><strong className="ds-name"><ShoppingBag size={16}/>#{o.id.slice(0,8).toUpperCase()}</strong><ChevronRight size={18}/></div>
                 <strong>{o.customerName || '—'}</strong>
-                <div className="mn-order-line"><strong>{formatAmount(o.total,o.currency,locale)}</strong><small>{formatDate(o.createdAt)}</small></div>
+                <div className="mn-order-line"><strong className="mn-order-price">{formatAmount(o.total,o.currency,locale)}</strong><small>{formatDate(o.createdAt)}</small></div>
                 {canViewFinance && fin.paidAmount>0 && fin.remainingAmount>0 && <small>{t('finance.remainingAmount')}: {formatAmount(fin.remainingAmount,o.currency,locale)}</small>}
                 <div className="mn-order-badges"><OrderStatusBadge status={o.status}/><OrderPaymentBadge paymentStatus={fin.paymentStatus} isOverdue={fin.isOverdue}/><span className={`ds-badge ${o.invoiced?'active':'pending'}`}>{o.invoiced ? `${o.invoiceNumber || t('orders.invoiced')} · ${t(o.paymentCondition==='credit'?'orders.paymentCredit':'orders.paymentCash')}` : t('orders.notInvoiced')}</span></div>
               </button>
