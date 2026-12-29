@@ -31,6 +31,36 @@ export function OrderTicket({
 
   return (
     <article className="card order-ticket">
+      <style>{`
+        .order-ticket .mn-ticket-cell-label { display:none; }
+        @media screen and (max-width:767px) {
+          .card.order-ticket { padding:12px !important; gap:10px !important; min-width:0; max-width:100%; box-sizing:border-box; }
+          .order-ticket .order-ticket-head { display:flex; flex-direction:column; align-items:stretch; gap:10px; }
+          .order-ticket .order-ticket-head h2 { font-size:18px; }
+          .order-ticket .order-ticket-kicker { font-size:10px; }
+          .order-ticket .order-ticket-head small { font-size:11px; overflow-wrap:anywhere; }
+          .order-ticket .order-ticket-meta { text-align:left; align-items:flex-start; gap:4px; }
+          .order-ticket .order-ticket-meta > strong { font-size:14px !important; }
+          .order-ticket .order-ticket-meta > div { justify-content:flex-start !important; align-items:flex-start !important; gap:4px !important; }
+          .order-ticket .order-ticket-meta .ds-badge { font-size:10px !important; padding:3px 5px !important; min-height:0; max-width:100%; white-space:normal !important; }
+          .order-ticket .order-ticket-divider { margin:4px 0 !important; }
+          .order-ticket .order-ticket-customer { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px !important; }
+          .order-ticket .order-ticket-customer > div { min-width:0; }
+          .order-ticket .order-ticket-customer > div:first-child, .order-ticket .order-ticket-customer > div:nth-last-child(-n+2) { grid-column:1/-1; }
+          .order-ticket .order-ticket-customer small { font-size:10px; }
+          .order-ticket .order-ticket-customer strong { font-size:12px; overflow-wrap:anywhere; }
+          .order-ticket > .ds-scroll { overflow:visible; min-width:0; width:100%; }
+          .order-ticket .order-ticket-table { display:block; min-width:0 !important; width:100%; }
+          .order-ticket .order-ticket-table thead { display:none; }
+          .order-ticket .order-ticket-table tbody { display:block; width:100%; }
+          .order-ticket .order-ticket-table tr { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; padding:9px 0; border-bottom:1px solid var(--color-border); }
+          .order-ticket .order-ticket-table td { display:block; min-width:0; padding:0 !important; border:0 !important; font-size:12px; overflow-wrap:anywhere; white-space:normal !important; text-align:left !important; }
+          .order-ticket .order-ticket-table td:nth-child(2) { grid-column:1/-1; grid-row:1; font-weight:650; font-size:13px; }
+          .order-ticket .mn-ticket-cell-label { display:block; font-size:10px; color:var(--color-text-secondary); font-weight:400; }
+          .order-ticket .order-ticket-totals { width:100% !important; min-width:0 !important; margin-left:0 !important; font-size:12px; box-sizing:border-box; }
+          .order-ticket .order-ticket-grand { font-size:14px; }
+        }
+      `}</style>
       <header className="order-ticket-head">
         <div>
           <span className="order-ticket-kicker">
@@ -159,22 +189,22 @@ export function OrderTicket({
           <tbody>
             {order.items.map((item) => (
               <tr key={item.id}>
-                <td>{item.quantity}x</td>
+                <td><span className="mn-ticket-cell-label">{t('orders.qty')}</span>{item.quantity}x</td>
                 <td>{item.name}</td>
                 <td style={{ textAlign: 'right' }}>
-                  {formatAmount(item.price, order.currency, locale)}
+                  <span className="mn-ticket-cell-label">{t('orders.unitPrice')}</span>{formatAmount(item.price, order.currency, locale)}
                 </td>
                 {isInvoiced ? (
                   <>
-                    <td style={{ textAlign: 'right', color: 'var(--color-text-secondary)' }}>0</td>
-                    <td style={{ textAlign: 'right', color: 'var(--color-text-secondary)' }}>0</td>
+                    <td style={{ textAlign: 'right', color: 'var(--color-text-secondary)' }}><span className="mn-ticket-cell-label">{t('orders.invoiceExempt')}</span>0</td>
+                    <td style={{ textAlign: 'right', color: 'var(--color-text-secondary)' }}><span className="mn-ticket-cell-label">{t('orders.invoiceVat5')}</span>0</td>
                     <td style={{ textAlign: 'right', fontWeight: 700 }}>
-                      {formatAmount(item.total, order.currency, locale)}
+                      <span className="mn-ticket-cell-label">{t(isInvoiced ? 'orders.invoiceVat10' : 'orders.total')}</span>{formatAmount(item.total, order.currency, locale)}
                     </td>
                   </>
                 ) : (
                   <td style={{ textAlign: 'right', fontWeight: 700 }}>
-                    {formatAmount(item.total, order.currency, locale)}
+                    <span className="mn-ticket-cell-label">{t(isInvoiced ? 'orders.invoiceVat10' : 'orders.total')}</span>{formatAmount(item.total, order.currency, locale)}
                   </td>
                 )}
               </tr>
