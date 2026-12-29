@@ -49,7 +49,7 @@ export function ProductProfileView({
           .mn-product-profile .ds-page-head .ds-btn{width:auto;min-width:40px;min-height:40px;padding:.5rem;flex-shrink:0}
           .mn-product-profile .mn-action-label{display:none}
           .mn-product-profile .mn-profile-actions{flex-wrap:nowrap!important;gap:.4rem!important}
-          .mn-product-profile .mn-profile-card{grid-template-columns:minmax(0,1fr)!important;gap:1rem!important;min-width:0;max-width:100%;box-sizing:border-box;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important;border-radius:0!important}
+          .mn-product-profile .mn-profile-card{grid-template-columns:minmax(0,1fr)!important;gap:1rem!important;min-width:0;max-width:100%;box-sizing:border-box;padding:.75rem}
           .mn-product-profile .mn-profile-card > div{min-width:0}
           .mn-product-profile .mn-main-photo{width:100%;max-width:260px;box-sizing:border-box;align-self:center}
           .mn-product-profile .mn-thumbnails{justify-content:center}
