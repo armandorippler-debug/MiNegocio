@@ -1,6 +1,6 @@
 import {useState,useEffect,useRef,type CSSProperties,type ReactNode} from 'react'
 import {Link,NavLink,useLocation} from 'react-router-dom'
-import {LogOut,PanelLeft,Menu,X,ChevronRight,Store,ArrowUpRight} from 'lucide-react'
+import {LogOut,PanelLeft,Menu,X,ChevronRight,Store,ArrowUpRight,MoreVertical} from 'lucide-react'
 import {Brand,Preferences} from '../components/ui/System'
 import {useAuth} from '../contexts/AuthContext'
 import {useI18n} from '../contexts/I18nContext'
@@ -17,6 +17,9 @@ export default function AdminLayout({children}:{children:ReactNode}){
  const {pathname}=useLocation()
  const [compact,setCompact]=useState(()=>localStorage.getItem('mn-compact')==='true')
  const [open,setOpen]=useState(false)
+ const [actionsOpen,setActionsOpen]=useState(false)
+ const actionsRef=useRef<HTMLDivElement>(null)
+ const actionsButton=useRef<HTMLButtonElement>(null)
  const [company,setCompany]=useState<{
   id:string
   name:string
@@ -32,7 +35,15 @@ export default function AdminLayout({children}:{children:ReactNode}){
  const drawer=useRef<HTMLDialogElement>(null)
  const entries=menuFor(user)
  const current=entries.find(([path])=>path===pathname)
- useEffect(()=>{setOpen(false)},[pathname])
+ useEffect(()=>{setOpen(false);setActionsOpen(false)},[pathname])
+ useEffect(()=>{
+  if(!actionsOpen)return
+  const outside=(e:PointerEvent)=>{if(!actionsRef.current?.contains(e.target as Node))setActionsOpen(false)}
+  const escape=(e:KeyboardEvent)=>{if(e.key==='Escape'){setActionsOpen(false);actionsButton.current?.focus()}}
+  document.addEventListener('pointerdown',outside)
+  document.addEventListener('keydown',escape)
+  return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape)}
+ },[actionsOpen])
  useEffect(()=>{if(open)drawer.current?.showModal();else drawer.current?.close()},[open])
  useEffect(()=>{
   if(!user?.companyId){setCompany(null);return}
@@ -79,12 +90,35 @@ export default function AdminLayout({children}:{children:ReactNode}){
  <aside className="ds-sidebar">{sidebar(false)}</aside>
  <dialog ref={drawer} className="ds-sidebar drawer" aria-label={t('ui.navigation')} onClose={()=>setOpen(false)} onClick={e=>{if(e.target===drawer.current&&e.clientX>drawer.current.offsetWidth)setOpen(false)}}>{open&&sidebar(true)}</dialog>
  <div className="ds-workspace">
- <header className="ds-top">
+ <header className="ds-top mn-admin-top">
+ <style>{`
+ .mn-admin-actions{display:contents}
+ .mn-admin-actions-toggle{display:none}
+ .mn-admin-actions-panel{display:contents}
+ @media(max-width:640px){
+  .mn-admin-top{gap:.5rem;padding-inline:.75rem;min-width:0}
+  .mn-admin-top .ds-menu,.mn-admin-actions-toggle{flex-shrink:0}
+  .mn-admin-top .ds-panel-store-btn{min-width:0;padding:.5rem .65rem;gap:.25rem}
+  .mn-admin-top .ds-panel-store-btn span{overflow:hidden;text-overflow:ellipsis}
+  .mn-admin-top .ds-panel-store-btn svg{flex-shrink:0}
+  .mn-admin-actions{display:block;position:relative;flex-shrink:0}
+  .mn-admin-actions-toggle{display:grid}
+  .mn-admin-actions-panel{display:none;position:absolute;right:0;top:calc(100% + .5rem);width:min(240px,calc(100vw - 1.5rem));box-sizing:border-box;padding:.75rem;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-lg);box-shadow:0 8px 24px #0002}
+  .mn-admin-actions-panel.is-open{display:flex;flex-direction:column;gap:.75rem}
+  .mn-admin-top .mn-admin-actions-panel .ds-prefs{margin-left:0;justify-content:space-between}
+  .mn-admin-actions-panel .ds-profile{border-left:0;padding-left:0;min-width:0}
+  .mn-admin-actions-panel .ds-profile div{display:flex;min-width:0;overflow-wrap:anywhere}
+ }
+ `}</style>
  <button aria-label={t(compact?'ui.expand':'ui.collapse')} className="ds-icon ds-collapse" onClick={()=>{localStorage.setItem('mn-compact',String(!compact));setCompact(!compact)}}><PanelLeft size={21}/></button>
  <button aria-label={t('landing.menu')} className="ds-icon ds-menu" onClick={()=>setOpen(true)}><Menu/></button>
  <div style={{flex:1}}/>
  {storeSlug&&<Link className="ds-btn quiet ds-panel-store-btn" to={`/loja/${storeSlug}`}><Store size={16}/><span>{t('settings.myStore')}</span><ArrowUpRight size={14}/></Link>}
+ <div className="mn-admin-actions" ref={actionsRef}>
+ <button ref={actionsButton} type="button" className="ds-icon mn-admin-actions-toggle" aria-label={t('common.actions')} aria-expanded={actionsOpen} aria-controls="mn-admin-actions-panel" onClick={()=>setActionsOpen(v=>!v)}><MoreVertical size={21}/></button>
+ <div id="mn-admin-actions-panel" className={'mn-admin-actions-panel'+(actionsOpen?' is-open':'')}>
  <Preferences/><div className="ds-profile"><span>{user?.name.slice(0,1)}</span><div><strong>{user?.name}</strong><small>{t('roles.'+user?.role)}</small></div></div>
+ </div></div>
  </header>
  <main key={pathname}><div className="ds-crumb">{t(user?.role==='super_admin'?'ui.platform':'ui.business')}{current&&<><ChevronRight size={14}/>{t(current[1])}</>}</div>{children}</main>
  </div></div>
