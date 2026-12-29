@@ -289,10 +289,15 @@ export function OrderPaymentPanel({
 
   return (
     <section className="card ds-form no-print mn-payment-panel" style={{ maxWidth: '780px', gap: '0.85rem' }}>
-      <style>{`.mn-payment-short { display:none; }
+      <style>{`.mn-payment-short, .mn-condition-segments { display:none; }
 @media screen and (max-width:640px) {
 .mn-payment-panel { padding:.75rem !important; gap:.65rem !important; min-width:0; }
 .mn-payment-panel h3 { font-size:.95rem !important; }
+.mn-payment-panel .mn-condition-select { display:none !important; }
+.mn-payment-panel .mn-condition-segments { display:inline-flex; border:1px solid var(--color-border); border-radius:10px; padding:2px; gap:2px; }
+.mn-condition-segments button { border:0; border-radius:7px; background:transparent; color:var(--color-text); font-size:12px; font-weight:650; padding:6px 9px; min-height:32px; cursor:pointer; }
+.mn-condition-segments button[aria-pressed="true"] { background:var(--color-primary); color:#17191e; }
+.mn-condition-segments button:disabled { opacity:.6; cursor:default; }
 .mn-payment-panel .mn-payment-full { display:none; }
 .mn-payment-panel .mn-payment-short { display:inline; }
 .mn-payment-panel .mn-payment-summary,.mn-payment-panel .mn-payment-fields { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:.5rem !important; }
@@ -312,7 +317,11 @@ export function OrderPaymentPanel({
         </h3>
         <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', alignItems: 'center' }}>
           {canEdit && order.status !== 'cancelled' && !isInvoiceActive ? (
-            <select
+            <>
+            <div className="mn-condition-segments" role="group" aria-label={t('finance.paymentCondition')}>
+              {(['cash','credit'] as const).map(condition => <button key={condition} type="button" aria-pressed={(order.paymentCondition ?? 'cash') === condition} disabled={busy} onClick={() => handleConditionSelect(condition)}>{t(condition === 'cash' ? 'orders.paymentCash' : 'orders.paymentCredit')}</button>)}
+            </div>
+            <select className="mn-condition-select"
               aria-label={t('finance.paymentCondition')}
               value={order.paymentCondition ?? 'cash'}
               disabled={busy}
@@ -330,6 +339,7 @@ export function OrderPaymentPanel({
               <option value="cash">{t('orders.paymentCash')}</option>
               <option value="credit">{t('orders.paymentCredit')}</option>
             </select>
+            </>
           ) : (
             <span
               className="ds-badge"
