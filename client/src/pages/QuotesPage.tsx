@@ -379,7 +379,7 @@ export default function QuotesPage() {
   .mn-quote-list tbody td:nth-last-child(3) .ds-badge { font-size:10px; padding:3px 6px; }
   .mn-quote-list tbody td:nth-last-child(2) { font-size:11px; color:var(--color-text-secondary); }
   .mn-quote-list tbody td:last-child { justify-self:end; }
-  .mn-quote-list tbody td:last-child button { font-size:11px; min-height:28px; padding:3px 8px; }
+  .mn-quote-list tbody td:last-child button { font-size:12px; min-height:36px; min-width:64px; padding:5px 12px; }
   .mn-quote-list tbody td:last-child button::after { content:""; position:absolute; inset:0; }
   .mn-quote-meta { display:block; font-size:11px; color:var(--color-text-secondary); margin:0; }
   .mn-quotes-head { display:flex; flex-direction:row; align-items:center; justify-content:space-between; gap:.5rem; flex-wrap:wrap; }
