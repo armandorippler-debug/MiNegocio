@@ -345,7 +345,22 @@ export default function OrdersPage() {
               </div>
             </form>
           )}
-          <section className="card ds-form no-print" style={{ maxWidth: '780px' }}>
+          <section className="card ds-form no-print mn-order-progress" style={{ maxWidth: '780px' }}>
+<style>{`@media screen and (max-width:640px) {
+.mn-order-progress { padding:.75rem !important; gap:.65rem !important; }
+.mn-order-progress h3 { font-size:.95rem; }
+.mn-order-progress .order-tracker { display:flex !important; flex-direction:row !important; align-items:flex-start; gap:0 !important; padding:0 !important; }
+.mn-order-progress .order-step { display:flex !important; flex:1; min-width:0; flex-direction:column !important; align-items:center; position:relative; gap:.3rem !important; }
+.mn-order-progress .order-step::before { content:none !important; }
+.mn-order-progress .order-step:not(:last-child)::after { content:""; position:absolute; top:17px; left:calc(50% + 17px); width:calc(100% - 34px); height:2px; background:var(--color-border); }
+.mn-order-progress .order-step.is-done::after { background:var(--color-primary); }
+.mn-order-progress .order-step-icon { width:34px !important; height:34px !important; border-radius:50% !important; display:grid; place-items:center; position:relative; z-index:1; }
+.mn-order-progress .order-step.is-active .order-step-icon { background:var(--color-primary) !important; color:#17191e !important; }
+.mn-order-progress .order-step-label { font-size:10px !important; text-align:center; line-height:1.2; }
+.mn-order-progress .mn-status-actions { gap:.3rem !important; }
+.mn-order-progress .mn-status-actions button { font-size:11px !important; padding:.35rem .5rem !important; min-height:34px; width:auto !important; }
+.mn-order-progress .mn-status-actions button.danger { margin-inline-start:auto; }
+}`}</style>
             <h3 style={{ margin: 0 }}>{t('orders.timeline')}</h3>
             <OrderTracker status={selected.status} paymentCondition={selected.paymentCondition} />
             {canEdit && (
@@ -353,7 +368,7 @@ export default function OrdersPage() {
                 <small style={{ fontWeight: 650, color: 'var(--color-text-secondary)' }}>
                   {t('orders.changeStatus')}
                 </small>
-                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <div className="mn-status-actions" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                   {(canViewFinance ? DELIVERY_FLOW_STATUSES : FLOW_STATUSES).map((st) => {
                     const isActive =
                       canViewFinance && st === 'pending'
