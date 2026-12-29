@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import {
   ArrowUpRight,
   CheckCircle2,
+  ChevronDown,
   Contact,
   Package,
   ShoppingBag,
@@ -20,6 +21,7 @@ import type { Company } from '../../../shared/types'
 export default function DashboardPage() {
   const { user, hasPermission } = useAuth()
   const { t, language } = useI18n()
+  const [rightsOpen, setRightsOpen] = useState(false)
   const [company, setCompany] = useState<Company | null>(null)
   const [ordersCount, setOrdersCount] = useState<number | null>(null)
   const [salesTotal, setSalesTotal] = useState<number | null>(null)
@@ -78,6 +80,29 @@ export default function DashboardPage() {
 
   return (
     <section className="dashboard-page">
+      <style>{`
+        .dashboard-page .mn-rights-toggle { display:none; }
+        @media(max-width:640px) {
+          .dashboard-page { gap:.85rem; min-width:0; }
+          .dashboard-page .dashboard-grid, .dashboard-page .ds-links, .dashboard-page .ds-kv { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
+          .dashboard-page .card { padding:.75rem; min-width:0; }
+          .dashboard-page .ds-metric { gap:.25rem; min-width:0; }
+          .dashboard-page .ds-metric span { width:32px; height:32px; }
+          .dashboard-page .ds-metric strong { font-size:1.15rem; overflow-wrap:anywhere; }
+          .dashboard-page .ds-kv dd { overflow-wrap:anywhere; }
+          .dashboard-page .ds-links a { padding:.55rem .45rem; min-height:44px; gap:.35rem; min-width:0; font-size:.8rem; overflow-wrap:anywhere; }
+          .dashboard-page .ds-links a svg { flex-shrink:0; }
+          .dashboard-page .ds-links a svg:last-child { display:none; }
+          .dashboard-page .mn-rights-heading { display:none; }
+          .dashboard-page .mn-rights-toggle { display:flex; align-items:center; justify-content:space-between; gap:.5rem; width:100%; padding:.75rem; border:1px solid var(--color-border); border-radius:var(--radius-lg); background:var(--color-surface); color:var(--color-text); font:inherit; font-weight:600; text-align:left; }
+          .dashboard-page .mn-rights-toggle svg { flex-shrink:0; }
+          .dashboard-page .mn-rights-toggle[aria-expanded=true] svg { transform:rotate(180deg); }
+          .dashboard-page .ds-rights:not(.is-open) { display:none; }
+          .dashboard-page .ds-rights span { max-width:100%; overflow-wrap:anywhere; }
+          .dashboard-page .ds-rights span svg { flex-shrink:0; }
+        }
+        @media(max-width:340px) { .dashboard-page .ds-links { grid-template-columns:minmax(0,1fr); } }
+      `}</style>
       <div className="ds-page-head">
         <h1>{t('dashboard.title')}</h1>
         {company && <Badge status={company.status} />}
@@ -172,8 +197,11 @@ export default function DashboardPage() {
         </>
       )}
 
-      <h2>{t('ui.rights')}</h2>
-      <div className="ds-rights">
+      <h2 className="mn-rights-heading">{t('ui.rights')}</h2>
+      <button type="button" className="mn-rights-toggle" aria-expanded={rightsOpen} aria-controls="mn-dashboard-rights" onClick={() => setRightsOpen(v => !v)}>
+        {t('ui.rights')} ({user?.permissions.length ?? 0}) <ChevronDown size={20} />
+      </button>
+      <div id="mn-dashboard-rights" className={'ds-rights' + (rightsOpen ? ' is-open' : '')}>
         {user?.permissions.map((p) => (
           <span key={p}>
             <CheckCircle2 size={16} />
