@@ -118,6 +118,7 @@ export default function DashboardPage() {
         .dashboard-page .mn-period { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; font-size:.8rem; }
         .dashboard-page .mn-period select { max-width:100%; padding:.45rem; color:var(--color-text); background:var(--color-surface); border:1px solid var(--color-border); border-radius:8px; }
         @media(max-width:640px) {
+          .dashboard-page .mn-company-summary { display:none; }
           .dashboard-page { gap:.85rem; min-width:0; }
           .dashboard-page .dashboard-grid, .dashboard-page .ds-links, .dashboard-page .ds-kv { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
           .dashboard-page .card { padding:.75rem; min-width:0; }
@@ -146,7 +147,7 @@ export default function DashboardPage() {
       </div>
 
       {company ? (
-        <article className="card">
+        <article className="card mn-company-summary">
           <dl className="ds-kv">
             <div>
               <dt>{t('settings.name')}</dt>
