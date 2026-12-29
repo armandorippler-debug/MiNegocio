@@ -434,6 +434,8 @@ export default function OrdersPage() {
 .mn-orders .mn-order-card small { color:var(--color-text-secondary); font-size:.75rem; }
 .mn-orders .mn-order-card strong { overflow-wrap:anywhere; }
 .mn-orders .mn-order-badges { display:flex; flex-wrap:wrap; gap:.35rem; }
+.mn-orders .mn-order-badges { gap:.25rem; }
+.mn-orders .mn-order-badges > * { font-size:10px !important; padding:3px 6px !important; line-height:1.3 !important; min-height:0 !important; white-space:nowrap; }
 }
 `}</style>
       <div className="ds-page-head">
