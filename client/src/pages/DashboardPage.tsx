@@ -16,16 +16,33 @@ import { api } from '../services/api'
 import { Badge, Metric } from '../components/ui/System'
 import { menuFor } from '../layouts/navigation'
 import { formatAmount } from '../../../shared/monetary'
-import type { Company } from '../../../shared/types'
+import type { Company, Order, Customer } from '../../../shared/types'
 
+type Period = 'today' | 'week' | 'month' | 'year'
+function dateKey(value: Date, zone: string) {
+  const parts = new Intl.DateTimeFormat('en-CA', {timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(value)
+  return ['year','month','day'].map(k=>parts.find(p=>p.type===k)?.value).join('-')
+}
+function bounds(period: Period, zone: string) {
+  const today = new Date(dateKey(new Date(),zone)+'T00:00:00Z')
+  const y=today.getUTCFullYear(), m=today.getUTCMonth(), d=today.getUTCDate()
+  const day=(y:number,m:number,d:number)=>new Date(Date.UTC(y,m,d))
+  const shift=(n:number)=>day(y,m,d+n)
+  const key=(v:Date)=>v.toISOString().slice(0,10)
+  if(period==='today')return [key(today),key(today),key(shift(-1)),key(shift(-1))]
+  if(period==='week')return [key(shift(-6)),key(today),key(shift(-13)),key(shift(-7))]
+  const pm=period==='month'?m-1:m, py=period==='year'?y-1:y
+  const end=day(py,pm,Math.min(d,day(py,pm+1,0).getUTCDate()))
+  return [key(day(y,period==='year'?0:m,1)),key(today),key(day(py,period==='year'?0:pm,1)),key(end)]
+}
 export default function DashboardPage() {
   const { user, hasPermission } = useAuth()
   const { t, language } = useI18n()
   const [rightsOpen, setRightsOpen] = useState(false)
   const [company, setCompany] = useState<Company | null>(null)
-  const [ordersCount, setOrdersCount] = useState<number | null>(null)
-  const [salesTotal, setSalesTotal] = useState<number | null>(null)
-  const [customersCount, setCustomersCount] = useState<number | null>(null)
+  const [period,setPeriod]=useState<Period>('month')
+  const [orders,setOrders]=useState<Order[] | null>(null)
+  const [customers,setCustomers]=useState<Customer[] | null>(null)
   const [productsCount, setProductsCount] = useState<number | null>(null)
   const [usersCount, setUsersCount] = useState<number | null>(null)
   const [rolesCount, setRolesCount] = useState<number | null>(null)
@@ -40,20 +57,14 @@ export default function DashboardPage() {
     if (hasPermission('orders.view')) {
       api.orders
         .list()
-        .then((list) => {
-          setOrdersCount(list.length)
-          setSalesTotal(list.reduce((sum, o) => sum + o.total, 0))
-        })
-        .catch(() => {
-          setOrdersCount(null)
-          setSalesTotal(null)
-        })
+        .then(setOrders)
+        .catch(() => setOrders(null))
     }
     if (hasPermission('customers.view')) {
       api.customers
         .list()
-        .then((list) => setCustomersCount(list.length))
-        .catch(() => setCustomersCount(null))
+        .then(setCustomers)
+        .catch(() => setCustomers(null))
     }
     if (hasPermission('products.view')) {
       api.products
@@ -76,6 +87,24 @@ export default function DashboardPage() {
   }, [user?.companyId, hasPermission])
 
   const locale = language === 'es' ? 'es-PY' : 'pt-BR'
+  const es=language==='es'
+  let zone=company?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone
+  try { dateKey(new Date(),zone) } catch { zone='UTC' }
+  const [start,end,prevStart,prevEnd]=bounds(period,zone)
+  function within<T extends {createdAt:string}>(rows:T[]|null,a:string,b:string):T[]|null {
+    return rows?.filter(row=>{const dt=new Date(row.createdAt);if(!Number.isFinite(dt.getTime()))return false;const k=dateKey(dt,zone);return k>=a&&k<=b}) ?? null
+  }
+  const currentOrders=within(orders,start,end), previousOrders=within(orders,prevStart,prevEnd)
+  const currentCustomers=within(customers,start,end), previousCustomers=within(customers,prevStart,prevEnd)
+  const currency=company?.currency ?? orders?.[0]?.currency ?? 'PYG'
+  const sum=(rows:Order[]|null)=>rows===null||rows.some(o=>o.status!=='cancelled'&&o.currency!==currency)?null:rows.filter(o=>o.status!=='cancelled').reduce((n,o)=>n+o.total,0)
+  const salesTotal=sum(currentOrders), ordersCount=currentOrders?.length??null, customersCount=currentCustomers?.length??null
+  function trend(current:number|null,previous:number|null) {
+    if(current===null||previous===null)return null
+    const change=previous===0?null:(current-previous)/previous*100
+    const label=change===null?(current===0?'0%':es?'Nuevo':'Novo'):(change>0?'+':'')+new Intl.NumberFormat(locale,{maximumFractionDigits:1}).format(change)+'%'
+    return <small className="mn-trend" style={{color:current>previous?'var(--color-success)':current<previous?'#dc2626':'var(--color-text-secondary)'}} title={prevStart+' – '+prevEnd}>{current>previous?'↑ ':current<previous?'↓ ':''}{label}</small>
+  }
   const links = menuFor(user).filter(([p]) => p !== '/dashboard')
 
   return (
@@ -83,6 +112,11 @@ export default function DashboardPage() {
       <style>{`
         .dashboard-page .mn-rights-toggle { display:none; }
         .dashboard-page .mn-sales-value { font-weight:inherit; }
+        .dashboard-page .mn-trend { position:absolute; right:.65rem; top:.8rem; font-size:.75rem; font-weight:650; }
+        .dashboard-page .mn-commercial-metric { position:relative; min-width:0; }
+        .dashboard-page .mn-commercial-metric .ds-metric { height:100%; box-sizing:border-box; }
+        .dashboard-page .mn-period { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; font-size:.8rem; }
+        .dashboard-page .mn-period select { max-width:100%; padding:.45rem; color:var(--color-text); background:var(--color-surface); border:1px solid var(--color-border); border-radius:8px; }
         @media(max-width:640px) {
           .dashboard-page { gap:.85rem; min-width:0; }
           .dashboard-page .dashboard-grid, .dashboard-page .ds-links, .dashboard-page .ds-kv { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
@@ -136,31 +170,40 @@ export default function DashboardPage() {
         <p className="ds-note">{t('ui.info')}</p>
       )}
 
+      <label className="mn-period">{es?'Período comercial':'Período comercial'}
+        <select value={period} onChange={e=>setPeriod(e.target.value as Period)}>
+          <option value="today">{es?'Hoy':'Hoje'}</option>
+          <option value="week">{es?'Últimos 7 días':'Últimos 7 dias'}</option>
+          <option value="month">{es?'Este mes':'Este mês'}</option>
+          <option value="year">{es?'Este año':'Este ano'}</option>
+        </select>
+        <small>{es?'Comparado con':'Comparado com'} {prevStart} – {prevEnd}</small>
+      </label>
       <div className="dashboard-grid">
         {hasPermission('sales.view') && (
-          <Metric
+          <div className="mn-commercial-metric"><Metric
             icon={Wallet}
             title={t('dashboard.totalSales')}
             value={
               salesTotal !== null
-                ? <b className="mn-sales-value">{formatAmount(salesTotal, company?.currency ?? 'PYG', locale)}</b>
+                ? <b className="mn-sales-value">{formatAmount(salesTotal, currency, locale)}</b>
                 : '—'
             }
-          />
+          />{trend(salesTotal,sum(previousOrders))}</div>
         )}
         {hasPermission('orders.view') && (
-          <Metric
+          <div className="mn-commercial-metric"><Metric
             icon={ShoppingBag}
             title={t('dashboard.totalOrders')}
             value={ordersCount !== null ? ordersCount : '—'}
-          />
+          />{trend(ordersCount,previousOrders?.length??null)}</div>
         )}
         {hasPermission('customers.view') && (
-          <Metric
+          <div className="mn-commercial-metric"><Metric
             icon={Users}
-            title={t('dashboard.totalCustomers')}
+            title={es?'Nuevos clientes':'Novos clientes'}
             value={customersCount !== null ? customersCount : '—'}
-          />
+          />{trend(customersCount,previousCustomers?.length??null)}</div>
         )}
         {hasPermission('products.view') && (
           <Metric
