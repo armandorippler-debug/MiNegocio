@@ -357,7 +357,23 @@ export default function QuotesPage() {
   return (
     <section className="dashboard-page">
       <style>{`
+.mn-quote-meta { display:none; }
 @media (max-width: 767px) {
+  .mn-quote-list .ds-scroll { overflow:visible; }
+  .mn-quote-list table, .mn-quote-list tbody { display:block; width:100%; min-width:0; }
+  .mn-quote-list thead { display:none; }
+  .mn-quote-list tbody tr { position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; padding:10px; margin-bottom:8px; border:1px solid var(--color-border); border-radius:10px; }
+  .mn-quote-list tbody td { display:block; padding:0; border:0; min-width:0; overflow-wrap:anywhere; }
+  .mn-quote-list tbody td:has(input[type=checkbox]) { grid-column:1/-1; position:relative; z-index:2; justify-self:start; }
+  .mn-quote-list tbody td:nth-last-child(5) { grid-column:1/-1; }
+  .mn-quote-list tbody td:nth-last-child(4) { font-weight:750; font-size:1.05rem; }
+  .mn-quote-list tbody td:nth-last-child(3) { justify-self:end; }
+  .mn-quote-list tbody td:nth-last-child(3) .ds-badge { font-size:10px; padding:3px 6px; }
+  .mn-quote-list tbody td:nth-last-child(2) { font-size:11px; color:var(--color-text-secondary); }
+  .mn-quote-list tbody td:last-child { justify-self:end; }
+  .mn-quote-list tbody td:last-child button { font-size:11px; min-height:28px; padding:3px 8px; }
+  .mn-quote-list tbody td:last-child button::after { content:""; position:absolute; inset:0; }
+  .mn-quote-meta { display:block; font-size:11px; color:var(--color-text-secondary); margin-bottom:4px; }
   .mn-quotes-head { display:flex; flex-direction:row; align-items:center; justify-content:space-between; gap:.5rem; flex-wrap:wrap; }
   .mn-quotes-head > button { width:auto; min-height:36px; padding:6px 10px; font-size:12px; gap:5px; white-space:nowrap; }
   .mn-quotes-head > button svg { width:14px; height:14px; }
@@ -380,6 +396,7 @@ export default function QuotesPage() {
       ) : !rows ? (
         <p className="ds-note">{t('common.loading')}</p>
       ) : (
+        <div className="mn-quote-list">
         <DataTable
           rows={rows}
           onDeleteSelected={canDelete ? handleBulkDelete : undefined}
@@ -387,10 +404,13 @@ export default function QuotesPage() {
             [
               'quotes.customer',
               (q) => (
-                <strong className="ds-name">
-                  <FileText size={17} />
-                  {customerName(q.customerId)}
-                </strong>
+                <div>
+                  <div className="mn-quote-meta">#{q.id.slice(0, 8).toUpperCase()} · {formatDate(q.createdAt)}</div>
+                  <strong className="ds-name">
+                    <FileText size={17} />
+                    {customerName(q.customerId)}
+                  </strong>
+                </div>
               ),
             ],
             ['quotes.total', (q) => formatAmount(q.total, currency, locale)],
@@ -411,6 +431,7 @@ export default function QuotesPage() {
           ]}
           onView={(q) => setSelected(q)}
         />
+        </div>
       )}
 
       <dialog
