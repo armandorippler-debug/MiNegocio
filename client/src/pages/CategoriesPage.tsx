@@ -653,6 +653,15 @@ Reglas:
 .mn-categories .mn-category-list tbody td:nth-last-child(4) button { white-space:normal !important; }
 .mn-categories .mn-category-list tbody td:last-child > div { flex-wrap:wrap !important; justify-content:flex-end; }
 .mn-categories .mn-category-list tbody td:last-child button { white-space:normal !important; }
+.mn-categories .mn-category-list tbody tr { grid-template-columns:minmax(0,1fr) auto; align-items:center; }
+.mn-categories .mn-category-list tbody td:nth-last-child(5) { grid-column:1/-1; grid-row:1; padding-left:.7rem !important; }
+.mn-categories .mn-category-list tbody td:nth-last-child(5) .ds-name { width:100%; max-width:none; word-break:normal; overflow-wrap:break-word; line-height:1.35; }
+.mn-categories .mn-category-list tbody td:nth-last-child(5) .ds-name img { flex-shrink:0; }
+.mn-categories .mn-category-list tbody td:nth-last-child(4) { grid-column:1; grid-row:2; }
+.mn-categories .mn-category-list tbody td:nth-last-child(2) { grid-column:2; grid-row:2; justify-self:end; }
+.mn-categories .mn-category-list tbody td:last-child { grid-column:1/-1; grid-row:3; justify-self:end; }
+.mn-categories .mn-category-list tbody td:nth-last-child(4) button,.mn-categories .mn-category-list tbody td:last-child button { font-size:12px !important; min-height:32px; }
+
 }`}</style>
       <div className="ds-page-head">
         <h1>{t('categories.title')}</h1>
