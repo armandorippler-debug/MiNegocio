@@ -290,10 +290,12 @@ export function OrderPaymentPanel({
 
   return (
     <section className="card ds-form no-print mn-payment-panel" style={{ maxWidth: '780px', gap: '0.85rem' }}>
-      <style>{`.mn-payment-short, .mn-condition-segments, .mn-method-trigger, .mn-method-sheet { display:none; }
+      <style>{`.mn-payment-short, .mn-condition-segments, .mn-method-trigger, .mn-method-sheet, .mn-history-date-mobile { display:none; }
 @media screen and (max-width:640px) {
 .mn-payment-panel { padding:.75rem !important; gap:.65rem !important; min-width:0; }
 .mn-payment-panel h3 { font-size:.95rem !important; }
+.mn-payment-panel .mn-history-date-desktop { display:none; }
+.mn-payment-panel .mn-history-date-mobile { display:inline; }
 .mn-payment-panel .mn-condition-select,.mn-payment-panel .mn-method-select { display:none !important; }
 .mn-payment-panel .mn-method-trigger { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:40px; padding:.5rem; border:1px solid var(--color-border); border-radius:8px; background:var(--color-surface); color:var(--color-text); font-size:13px; }
 .mn-payment-panel .mn-method-sheet { display:block; position:fixed; inset:0; z-index:10002; background:rgba(0,0,0,.55); }
@@ -870,9 +872,8 @@ export function OrderPaymentPanel({
                 <strong>{formatAmount(p.amount, order.currency, locale)}</strong>
                 <span className="ds-badge">{t(`finance.method_${p.method}`)}</span>
                 <small style={{ color: 'var(--color-text-secondary)' }}>
-                  {new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(
-                    new Date(p.recordedAt),
-                  )}
+                  <span className="mn-history-date-desktop">{new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(p.recordedAt))}</span>
+                  <span className="mn-history-date-mobile">{new Intl.DateTimeFormat(locale, { day:'numeric', month:'short', ...(new Date(p.recordedAt).getFullYear() !== new Date().getFullYear() ? {year:'2-digit' as const} : {}) }).format(new Date(p.recordedAt))} · {new Intl.DateTimeFormat(locale, {hour:'2-digit', minute:'2-digit', hourCycle:'h23'}).format(new Date(p.recordedAt))}</span>
                 </small>
                 {p.note && <small style={{ color: 'var(--color-text-secondary)' }}>· {p.note}</small>}
               </div>
