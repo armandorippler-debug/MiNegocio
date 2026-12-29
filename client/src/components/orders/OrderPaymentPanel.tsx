@@ -290,7 +290,7 @@ export function OrderPaymentPanel({
 
   return (
     <section className="card ds-form no-print mn-payment-panel" style={{ maxWidth: '780px', gap: '0.85rem' }}>
-      <style>{`.mn-payment-short, .mn-condition-segments, .mn-method-trigger, .mn-method-sheet, .mn-history-date-mobile { display:none; }
+      <style>{`.mn-pay-full-mobile, .mn-schedule-chevron, .mn-payment-short, .mn-condition-segments, .mn-method-trigger, .mn-method-sheet, .mn-history-date-mobile { display:none; }
 @media screen and (max-width:640px) {
 .mn-payment-panel { padding:.75rem !important; gap:.65rem !important; min-width:0; }
 .mn-payment-panel h3 { font-size:.95rem !important; }
@@ -310,6 +310,17 @@ export function OrderPaymentPanel({
 .mn-payment-panel .mn-payment-short { display:inline; }
 .mn-payment-panel .mn-payment-summary,.mn-payment-panel .mn-payment-fields { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:.5rem !important; }
 .mn-payment-summary > .card { padding:.55rem !important; min-width:0; }
+.mn-payment-panel .mn-payment-summary > .card { border:0; box-shadow:none; background:transparent; padding:4px 0 !important; }
+.mn-payment-panel .mn-payment-summary > .card:nth-child(3) { grid-column:1/-1; border-top:1px solid var(--color-border); padding-top:10px !important; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; column-gap:8px; }
+.mn-payment-panel .mn-payment-summary > .card:nth-child(3) strong { font-size:1rem; grid-column:1; }
+.mn-payment-panel .mn-payment-summary > .card:nth-child(4) { grid-column:1/-1; }
+.mn-payment-panel .mn-payment-summary .mn-pay-full-mobile { display:inline-flex; grid-column:2; grid-row:1/3; font-size:11px; padding:6px 8px; min-height:36px; }
+.mn-payment-panel .mn-pay-full-desktop { display:none !important; }
+.mn-payment-panel .mn-payment-actions { display:grid !important; gap:12px !important; }
+.mn-payment-panel .mn-payment-actions > div > button { width:100%; }
+.mn-payment-panel .mn-payment-actions > .mn-schedule-toggle { width:100%; justify-content:flex-start; border:0; border-top:1px solid var(--color-border); border-radius:0; background:transparent; box-shadow:none; padding:12px 0 !important; }
+.mn-payment-panel .mn-schedule-chevron { display:inline; margin-left:auto; }
+
 .mn-payment-summary small,.mn-payment-summary label { font-size:.72rem !important; }
 .mn-payment-summary strong { font-size:clamp(.72rem,3.3vw,.95rem); overflow-wrap:anywhere; }
 .mn-payment-summary input { min-width:0; max-width:100%; box-sizing:border-box; font-size:12px !important; }
@@ -440,6 +451,11 @@ export function OrderPaymentPanel({
           <strong style={{ display: 'block', marginTop: '0.2rem' }}>
             {formatAmount(remainingAmount, order.currency, locale)}
           </strong>
+          {canEdit && remainingAmount > 0 && order.status !== 'cancelled' && (
+            <Button type="button" className="secondary mn-pay-full-mobile" disabled={busy} onClick={() => void recordPayment(remainingAmount)}>
+              <CheckCircle2 size={14} />{t('finance.payFull')}
+            </Button>
+          )}
         </div>
         <div className="card" style={{ padding: '0.7rem 0.85rem' }}>
           <label
@@ -526,14 +542,14 @@ export function OrderPaymentPanel({
               </div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <div className="mn-payment-actions" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
                 <Button type="submit" disabled={busy} style={COMPACT_BTN_STYLE}>
                   {t('finance.recordPayment')}
                 </Button>
                 <Button
                   type="button"
-                  className="secondary"
+                  className="secondary mn-pay-full-desktop"
                   disabled={busy}
                   style={COMPACT_BTN_STYLE}
                   onClick={() => void recordPayment(remainingAmount)}
@@ -545,13 +561,15 @@ export function OrderPaymentPanel({
               {isCredit && (
                 <Button
                   type="button"
-                  className="quiet"
+                  className="quiet mn-schedule-toggle"
+                  aria-expanded={showSchedule}
                   disabled={busy}
                   style={COMPACT_BTN_STYLE}
                   onClick={() => setShowSchedule((s) => !s)}
                 >
                   <CalendarClock size={14} />
                   {t('finance.scheduleInstallments')}
+                  <span className="mn-schedule-chevron" aria-hidden="true">{showSchedule ? '⌃' : '⌄'}</span>
                 </Button>
               )}
             </div>
