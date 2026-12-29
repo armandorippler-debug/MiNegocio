@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { allow } from '../middleware/rbac.ts'
 import { companies, plans, tenant } from '../repositories/mockRepository.ts'
+import { recordAudit } from './audit.ts'
 import type { User } from '../../../shared/types.ts'
 const router = Router()
 function visible(user: User) {
@@ -23,6 +24,18 @@ router.put('/:id', allow('subscription.manage', 'platform'), (req, res) => {
     .strict()
     .safeParse(req.body)
   if (!input.success) return res.sendStatus(400)
-  res.json(tenant(item.companyId).subscriptions.update(item.id, input.data))
+  const plan = plans.get(input.data.planId)!
+  const updated = tenant(item.companyId).subscriptions.update(item.id, {
+    planId: plan.id,
+    modulesEnabled: [...plan.limits.modules],
+  })
+  companies.update(item.companyId, {
+    plan: plan.id.replace(/^plan-/, ''),
+    limits: structuredClone(plan.limits),
+  })
+  recordAudit(item.companyId, req.user.id, 'subscription.plan_changed', 'Subscription', item.id, {
+    planId: plan.id,
+  })
+  res.json(updated)
 })
 export default router

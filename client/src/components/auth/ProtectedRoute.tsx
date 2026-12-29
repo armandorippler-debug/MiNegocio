@@ -4,7 +4,15 @@ import type { Permission, User } from '../../../../shared/types'
 import { useAuth } from '../../contexts/AuthContext'
 const company: Record<string, Permission> = {
   '/dashboard': 'dashboard.view',
+  '/products': 'products.view',
+  '/categories': 'categories.view',
+  '/orders': 'orders.view',
+  '/quotes': 'quotes.view',
+  '/customers': 'customers.view',
+  '/reports': 'reports.view',
+  '/import': 'products.create',
   '/users': 'users.view',
+  '/employees': 'users.view',
   '/roles': 'roles.view',
   '/companies': 'companies.view',
   '/settings': 'settings.view',

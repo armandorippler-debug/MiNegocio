@@ -48,7 +48,6 @@ export default function LandingPage() {
   const canEnter = import.meta.env.DEV || !!user
   const tr = (key: string) => t('landing.' + key)
   useEffect(() => {
-    document.documentElement.lang = language
     document.title = t('app.name') + ' — ' + t('app.tagline')
   }, [language, t])
   const logo = (

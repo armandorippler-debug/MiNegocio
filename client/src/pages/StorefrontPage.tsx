@@ -1,0 +1,1964 @@
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import {
+  ArrowRight,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Heart,
+  MessageCircle,
+  Package,
+  Palette,
+  Pencil,
+  Search,
+  ShieldCheck,
+  ShoppingCart,
+  SlidersHorizontal,
+  Star,
+  Tag,
+  Trash2,
+  Truck,
+  UserRound,
+  X,
+} from 'lucide-react'
+import { useI18n } from '../contexts/I18nContext'
+import { useAuth } from '../contexts/AuthContext'
+import { api } from '../services/api'
+import { Button, Field, Preferences } from '../components/ui/System'
+import { StoreBrand } from '../components/ui/StoreBrand'
+import { useStoreTabMeta } from '../utils/storeTabMeta'
+import { cartStorageKey, favoritesStorageKey } from '../utils/storeKeys'
+import {
+  StorefrontEditorModal,
+  type StorefrontEditorTab,
+} from '../components/storefront/StorefrontEditorModal'
+import { formatAmount } from '../../../shared/monetary'
+import { formatSecondaryPrice } from '../../../shared/exchange'
+import type {
+  Category,
+  CompanySettings,
+  Currency,
+  Customer,
+  ExchangeRateConfig,
+  Language,
+  Product,
+} from '../../../shared/types'
+
+type PublicProduct = Omit<Product, 'costPrice'>
+
+interface CartItem {
+  key: string
+  product: PublicProduct
+  variantId: string | null
+  variantLabel: string | null
+  unitPrice: number
+  quantity: number
+}
+
+function StoreProductCard({
+  product,
+  storeSlug,
+  currency,
+  exchange,
+  locale,
+  chosenVariantId,
+  isFavorite,
+  highlightTag,
+  onSelectVariant,
+  onToggleFavorite,
+  onAddToCart,
+  cartQty,
+  onUpdateQty,
+  onOpenCart,
+}: {
+  product: PublicProduct
+  storeSlug: string
+  currency: Currency
+  exchange?: ExchangeRateConfig | null
+  locale: string
+  chosenVariantId: string
+  isFavorite: boolean
+  highlightTag?: string
+  onSelectVariant: (variantId: string) => void
+  onToggleFavorite: () => void
+  onAddToCart: () => void
+  cartQty: number
+  onUpdateQty: (delta: number) => void
+  onOpenCart: () => void
+}) {
+  const { t, language } = useI18n()
+  const [index, setIndex] = useState(0)
+  const [broken, setBroken] = useState<Record<number, boolean>>({})
+  const images = product.images
+  const current = images[index]
+  const showImage = current && !broken[index]
+  const activeVariant = product.variants.find((v) => v.id === chosenVariantId)
+  const displayPrice = activeVariant
+    ? activeVariant.price
+    : (product.promoPrice ?? product.salePrice)
+  const referencePrice = Math.max(product.marketPrice, product.salePrice)
+  const originalPrice = referencePrice > displayPrice ? referencePrice : null
+  const discountPct = originalPrice
+    ? Math.round(((originalPrice - displayPrice) / originalPrice) * 100)
+    : 0
+  const detailUrl = `/loja/${storeSlug}/produto/${product.id}`
+  const displayName = product.translations?.[language]?.name || product.name
+
+  return (
+    <article className="sf-card">
+      <div>
+        <div className="sf-card-img">
+          <Link
+            to={detailUrl}
+            style={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center' }}
+          >
+            {showImage ? (
+              <img
+                src={current}
+                alt={displayName}
+                onError={() => setBroken((prev) => ({ ...prev, [index]: true }))}
+              />
+            ) : (
+              <Package size={38} />
+            )}
+          </Link>
+
+          {discountPct > 0 ? (
+            <span className="sf-card-tag deal">-{discountPct}%</span>
+          ) : highlightTag ? (
+            <span className="sf-card-tag is-icon" title={highlightTag} aria-label={highlightTag}>
+              <Star size={14} fill="currentColor" />
+            </span>
+          ) : null}
+
+          <button
+            type="button"
+            className="ds-icon ds-card-fav"
+            aria-label={t('storefront.favorite')}
+            aria-pressed={isFavorite}
+            onClick={onToggleFavorite}
+          >
+            <Heart size={15} fill={isFavorite ? 'currentColor' : 'none'} />
+          </button>
+
+          {images.length > 1 && (
+            <div className="ds-thumb-nav">
+              <button
+                type="button"
+                aria-label="<"
+                onClick={() => setIndex((i) => (i - 1 + images.length) % images.length)}
+              >
+                <ChevronLeft size={15} />
+              </button>
+              <button
+                type="button"
+                aria-label=">"
+                onClick={() => setIndex((i) => (i + 1) % images.length)}
+              >
+                <ChevronRight size={15} />
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="sf-card-info" style={{ marginTop: '0.625rem' }}>
+          <h3>
+            <Link to={detailUrl}>{displayName}</Link>
+          </h3>
+          <span className="sf-card-sub">
+            {[product.brand, product.model].filter(Boolean).join(' · ') || '—'}
+          </span>
+          <div className="sf-card-prices">
+            <strong>{formatAmount(displayPrice, currency, locale)}</strong>
+            {originalPrice && <s>{formatAmount(originalPrice, currency, locale)}</s>}
+          </div>
+          {(() => {
+            const sec = formatSecondaryPrice(displayPrice, currency, exchange, locale)
+            return sec ? (
+              <small style={{ color: 'var(--color-text-secondary)', fontWeight: 600 }}>
+                ≈ {sec}
+              </small>
+            ) : null
+          })()}
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+        {product.variants.length > 0 && (
+          <div className="ds-variants" role="group" aria-label={t('storefront.variants')}>
+            {product.variants.map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                aria-pressed={chosenVariantId === v.id}
+                onClick={() => onSelectVariant(v.id)}
+              >
+                {v.value}
+              </button>
+            ))}
+          </div>
+        )}
+        {cartQty > 0 ? (
+          <div className="sf-card-cart-row">
+            <div className="sf-card-stepper" role="group" aria-label={displayName}>
+              <button
+                type="button"
+                aria-label="-"
+                onClick={() => onUpdateQty(-1)}
+              >
+                {cartQty === 1 ? <Trash2 size={14} /> : '−'}
+              </button>
+              <span>{cartQty}</span>
+              <button
+                type="button"
+                aria-label="+"
+                onClick={() => onUpdateQty(1)}
+              >
+                +
+              </button>
+            </div>
+            <button
+              type="button"
+              className="sf-card-open-cart"
+              title={t('storefront.cart')}
+              aria-label={t('storefront.cart')}
+              onClick={onOpenCart}
+            >
+              <ShoppingCart size={16} />
+            </button>
+          </div>
+        ) : (
+          <Button className="sf-card-btn" onClick={onAddToCart}>
+            <ShoppingCart size={16} />
+            {t('storefront.addToCart')}
+          </Button>
+        )}
+      </div>
+    </article>
+  )
+}
+
+export default function StorefrontPage() {
+  const { slug = '' } = useParams()
+  const { t, language } = useI18n()
+  const { user, hasPermission } = useAuth()
+
+  const [loading, setLoading] = useState(true)
+  const [notFound, setNotFound] = useState(false)
+  const [store, setStore] = useState<{
+    id: string
+    name: string
+    slug: string
+    country: string
+    currency: Currency
+    language: Language
+    settings: CompanySettings
+  } | null>(null)
+  const [categories, setCategories] = useState<Category[]>([])
+  const [products, setProducts] = useState<PublicProduct[]>([])
+
+  const [query, setQuery] = useState('')
+  const [categoryId, setCategoryId] = useState('')
+  const [brand, setBrand] = useState('')
+  const [onlyFavorites, setOnlyFavorites] = useState(false)
+  const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({})
+
+  const cartKey = cartStorageKey(slug, user?.id)
+  const favKey = favoritesStorageKey(slug, user?.id)
+  const loadedCartKeyRef = useRef(cartKey)
+
+  const [cart, setCart] = useState<CartItem[]>(() => {
+    try {
+      const raw = localStorage.getItem(cartKey)
+      return raw ? JSON.parse(raw) : []
+    } catch {
+      return []
+    }
+  })
+  const [favorites, setFavorites] = useState<Array<{ id: string; name: string; brand: string }>>(
+    () => {
+      try {
+        const raw = localStorage.getItem(favKey)
+        return raw ? JSON.parse(raw) : []
+      } catch {
+        return []
+      }
+    },
+  )
+  const [cartOpen, setCartOpen] = useState(false)
+  const [searchMode, setSearchMode] = useState(false)
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
+  const [headerHidden, setHeaderHidden] = useState(false)
+  const [bannerIndex, setBannerIndex] = useState(0)
+  const [promoBarIndex, setPromoBarIndex] = useState(0)
+  const [promoSlide, setPromoSlide] = useState(0)
+  const [editorTab, setEditorTab] = useState<StorefrontEditorTab | null>(null)
+  const [step, setStep] = useState<'cart' | 'checkout' | 'done'>('cart')
+  const [busy, setBusy] = useState(false)
+  const [createdOrderId, setCreatedOrderId] = useState<string | null>(null)
+  const [createdQuoteId, setCreatedQuoteId] = useState<string | null>(null)
+  const [orderError, setOrderError] = useState<string | null>(null)
+  const [customers, setCustomers] = useState<Customer[]>([])
+  const [customerPickerOpen, setCustomerPickerOpen] = useState(false)
+  const [customerQuery, setCustomerQuery] = useState('')
+  const [coName, setCoName] = useState('')
+  const [coPhone, setCoPhone] = useState('')
+  const [coEmail, setCoEmail] = useState('')
+  const [coAddress, setCoAddress] = useState('')
+  const [coCity, setCoCity] = useState('')
+  const cartDialogRef = useRef<HTMLDialogElement>(null)
+  const lastScrollY = useRef(0)
+  const categoriesTrackRef = useRef<HTMLDivElement>(null)
+  const categoryDragRef = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false })
+
+  function scrollCategories(dir: -1 | 1) {
+    const el = categoriesTrackRef.current
+    if (!el) return
+    el.scrollBy({ left: dir * Math.max(el.clientWidth * 0.75, 280), behavior: 'smooth' })
+  }
+
+  useEffect(() => {
+    setHeaderHidden(false)
+    if (searchMode) {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+    lastScrollY.current = window.scrollY
+    const onScroll = () => {
+      const y = window.scrollY
+      if (y <= 80) {
+        setHeaderHidden(false)
+        lastScrollY.current = y
+        return
+      }
+      if (y > lastScrollY.current + 8) {
+        setHeaderHidden(true)
+        lastScrollY.current = y
+      } else if (y < lastScrollY.current - 8) {
+        setHeaderHidden(false)
+        lastScrollY.current = y
+      }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [searchMode])
+
+  useEffect(() => {
+    setLoading(true)
+    setNotFound(false)
+    api.storefront
+      .get(slug)
+      .then((data) => {
+        setStore(data.store)
+        setCategories(data.categories)
+        setProducts(data.products)
+        setLoading(false)
+      })
+      .catch(() => {
+        setNotFound(true)
+        setLoading(false)
+      })
+  }, [slug])
+
+  useEffect(() => {
+    loadedCartKeyRef.current = cartKey
+    try {
+      const rawCart = localStorage.getItem(cartKey)
+      setCart(rawCart ? JSON.parse(rawCart) : [])
+    } catch {
+      setCart([])
+    }
+    try {
+      const rawFav = localStorage.getItem(favKey)
+      setFavorites(rawFav ? JSON.parse(rawFav) : [])
+    } catch {
+      setFavorites([])
+    }
+  }, [cartKey, favKey])
+
+  useEffect(() => {
+    if (loadedCartKeyRef.current !== cartKey) return
+    try {
+      localStorage.setItem(cartKey, JSON.stringify(cart))
+    } catch {
+      undefined
+    }
+  }, [cart, cartKey])
+
+  useEffect(() => {
+    if (cartOpen) cartDialogRef.current?.showModal()
+    else cartDialogRef.current?.close()
+  }, [cartOpen])
+
+  const brands = useMemo(
+    () => [...new Set(products.map((p) => p.brand).filter(Boolean))],
+    [products],
+  )
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return products.filter((p) => {
+      const n = (p.translations?.[language]?.name || p.name).toLowerCase()
+      const d = (p.translations?.[language]?.description || p.description).toLowerCase()
+      return (
+        (!categoryId || p.categoryId === categoryId || p.subcategoryId === categoryId) &&
+        (!brand || p.brand === brand) &&
+        (!onlyFavorites || favorites.some((f) => f.id === p.id)) &&
+        (!q || n.includes(q) || p.brand.toLowerCase().includes(q) || d.includes(q))
+      )
+    })
+  }, [products, categoryId, brand, onlyFavorites, favorites, query, language])
+
+  const popularProducts = useMemo(() => {
+    if (store?.settings.featuredProducts.length) {
+      const selected = products.filter((p) => store.settings.featuredProducts.includes(p.id))
+      if (selected.length) return selected.slice(0, 4)
+    }
+    return products.slice(0, 4)
+  }, [products, store])
+
+  const deals = useMemo(() => {
+    const discounted = products.filter(
+      (p) => (p.promoPrice !== null && p.promoPrice < p.salePrice) || p.marketPrice > p.salePrice,
+    )
+    return (discounted.length ? discounted : products).slice(0, 4)
+  }, [products])
+
+  const locale = language === 'es' ? 'es-PY' : 'pt-BR'
+
+  function toggleFavorite(product: PublicProduct) {
+    const displayName = product.translations?.[language]?.name || product.name
+    setFavorites((prev) => {
+      const exists = prev.some((f) => f.id === product.id)
+      const next = exists
+        ? prev.filter((f) => f.id !== product.id)
+        : [...prev, { id: product.id, name: displayName, brand: product.brand }]
+      localStorage.setItem(favKey, JSON.stringify(next))
+      return next
+    })
+  }
+
+  function addToCart(product: PublicProduct) {
+    const chosenVariantId = selectedVariants[product.id] ?? product.variants[0]?.id ?? null
+    const variant = product.variants.find((v) => v.id === chosenVariantId) ?? null
+    const unitPrice = variant ? variant.price : (product.promoPrice ?? product.salePrice)
+    const key = `${product.id}:${variant?.id ?? 'base'}`
+
+    setCart((prev) => {
+      const existing = prev.find((i) => i.key === key)
+      if (existing) {
+        return prev.map((i) => (i.key === key ? { ...i, quantity: i.quantity + 1 } : i))
+      }
+      return [
+        ...prev,
+        {
+          key,
+          product,
+          variantId: variant?.id ?? null,
+          variantLabel: variant ? variant.value : null,
+          unitPrice,
+          quantity: 1,
+        },
+      ]
+    })
+  }
+
+  function cartKeyFor(product: PublicProduct) {
+    const chosenVariantId = selectedVariants[product.id] ?? product.variants[0]?.id ?? null
+    const variant = product.variants.find((v) => v.id === chosenVariantId) ?? null
+    return `${product.id}:${variant?.id ?? 'base'}`
+  }
+
+  function cartQtyFor(product: PublicProduct) {
+    const key = cartKeyFor(product)
+    return cart.find((i) => i.key === key)?.quantity ?? 0
+  }
+
+  function updateQty(key: string, delta: number) {
+    setCart((prev) =>
+      prev
+        .map((i) => (i.key === key ? { ...i, quantity: i.quantity + delta } : i))
+        .filter((i) => i.quantity > 0),
+    )
+  }
+
+  const cartTotal = cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
+  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0)
+
+  async function checkout(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!store || !cart.length || busy) return
+    setBusy(true)
+    setOrderError(null)
+    try {
+      const order = await api.storefront.checkout(store.slug, {
+        customerName: coName.trim(),
+        customerPhone: coPhone.trim(),
+        customerEmail: coEmail.trim() || undefined,
+        customerAddress: coAddress.trim() || undefined,
+        customerCity: coCity.trim() || undefined,
+        items: cart.map((item) => ({
+          productId: item.product.id,
+          variantId: item.variantId,
+          quantity: item.quantity,
+        })),
+      })
+      setCreatedOrderId(order.id.slice(0, 8))
+      setCreatedQuoteId(null)
+      setCart([])
+      setStep('done')
+      setCoName('')
+      setCoPhone('')
+      setCoEmail('')
+      setCoAddress('')
+      setCoCity('')
+      setCustomerPickerOpen(false)
+    } catch {
+      setOrderError(t('storefront.orderError'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function saveAsQuote() {
+    if (!store || !cart.length || busy) return
+    if (coName.trim().length < 2 || coPhone.trim().length < 5) {
+      setOrderError(t('quotes.customerRequiredForQuote'))
+      return
+    }
+    setBusy(true)
+    setOrderError(null)
+    try {
+      const quote = await api.quotes.createFromCart({
+        customerName: coName.trim(),
+        customerPhone: coPhone.trim(),
+        customerEmail: coEmail.trim() || undefined,
+        customerAddress: coAddress.trim() || undefined,
+        customerCity: coCity.trim() || undefined,
+        items: cart.map((item) => ({
+          productId: item.product.id,
+          variantId: item.variantId,
+          quantity: item.quantity,
+        })),
+      })
+      setCreatedQuoteId(quote.id.slice(0, 8))
+      setCreatedOrderId(null)
+      setCart([])
+      setStep('done')
+      setCoName('')
+      setCoPhone('')
+      setCoEmail('')
+      setCoAddress('')
+      setCoCity('')
+      setCustomerPickerOpen(false)
+    } catch {
+      setOrderError(t('quotes.saveError'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const whiteLabelStyle = store
+    ? ({
+        '--color-primary': store.settings.primaryColor || '#244fe1',
+        '--color-primary-hover': store.settings.secondaryColor || '#1539b7',
+      } as CSSProperties)
+    : undefined
+
+  const whatsappDigits = store?.settings.contactInfo.whatsapp.replace(/\D/g, '') ?? ''
+  const activeSections = store?.settings.homepageSections.length
+    ? store.settings.homepageSections
+    : ['hero', 'featured', 'categories']
+  const heroSlides = useMemo(() => {
+    if (store?.settings.heroSlides?.length) return store.settings.heroSlides
+    const banners = store?.settings.heroBanners ?? []
+    if (banners.length > 0) {
+      return banners.map((img, idx) => ({
+        id: `hero-${idx + 1}`,
+        heroBgMode: store?.settings.heroBgMode ?? ('image' as const),
+        heroImage: img,
+        heroAlign: store?.settings.heroAlign ?? ('left' as const),
+        heroScrim: store?.settings.heroScrim ?? ('medium' as const),
+        heroKicker: store?.settings.heroKicker ?? null,
+        heroTitle: store?.settings.heroTitle ?? null,
+        heroSubtitle: store?.settings.heroSubtitle ?? null,
+        heroCta: store?.settings.heroCta ?? null,
+      }))
+    }
+    return [
+      {
+        id: 'hero-1',
+        heroBgMode: store?.settings.heroBgMode ?? ('gradient' as const),
+        heroImage: null,
+        heroAlign: store?.settings.heroAlign ?? ('left' as const),
+        heroScrim: store?.settings.heroScrim ?? ('medium' as const),
+        heroKicker: store?.settings.heroKicker ?? null,
+        heroTitle: store?.settings.heroTitle ?? null,
+        heroSubtitle: store?.settings.heroSubtitle ?? null,
+        heroCta: store?.settings.heroCta ?? null,
+      },
+    ]
+  }, [store?.settings])
+  const activeHero = heroSlides[bannerIndex % heroSlides.length] ?? heroSlides[0]
+  const heroAlign = activeHero?.heroAlign ?? 'left'
+  const heroBgMode = activeHero?.heroBgMode ?? (activeHero?.heroImage ? 'image' : 'gradient')
+  const showBannerImages = heroBgMode === 'image' && Boolean(activeHero?.heroImage)
+  const heroProduct = products.find((p) => p.images[0]) ?? products[0]
+  useStoreTabMeta(store?.name, store?.settings.favicon || store?.settings.logo)
+  const promoSlides = useMemo(() => {
+    if (store?.settings.promoSlides?.length) return store.settings.promoSlides
+    return [
+      {
+        id: 'promo-1',
+        promoProductId: store?.settings.promoProductId ?? null,
+        promoImageMode: store?.settings.promoImageMode ?? 'product',
+        promoImage: store?.settings.promoImage ?? null,
+        promoBgColor: store?.settings.promoBgColor ?? null,
+        promoTextColor: store?.settings.promoTextColor ?? null,
+        promoUseGradient: store?.settings.promoUseGradient ?? true,
+        promoKicker: store?.settings.promoKicker ?? null,
+        promoTitle: store?.settings.promoTitle ?? null,
+        promoSub: store?.settings.promoSub ?? null,
+        promoCta: store?.settings.promoCta ?? null,
+      },
+    ]
+  }, [store?.settings])
+  const activePromo = promoSlides[promoBarIndex % promoSlides.length] ?? promoSlides[0]
+  const promoBg = activePromo?.promoBgColor
+  const promoUseGradient = activePromo?.promoUseGradient ?? true
+  const promoStyle: CSSProperties | undefined =
+    promoBg || activePromo?.promoTextColor
+      ? ({
+          ...(promoBg
+            ? {
+                background: promoUseGradient
+                  ? `linear-gradient(110deg, ${promoBg} 0%, ${store?.settings.secondaryColor || promoBg} 100%)`
+                  : promoBg,
+              }
+            : {}),
+          ...(activePromo?.promoTextColor ? { color: activePromo.promoTextColor } : {}),
+        } as CSSProperties)
+      : undefined
+  const promoProduct = useMemo(
+    () =>
+      activePromo?.promoProductId
+        ? (products.find((p) => p.id === activePromo.promoProductId) ?? null)
+        : null,
+    [products, activePromo?.promoProductId],
+  )
+
+  useEffect(() => {
+    setPromoBarIndex(0)
+  }, [promoSlides.length])
+
+  useEffect(() => {
+    if (promoSlides.length <= 1) return
+    const timer = window.setInterval(() => {
+      setPromoBarIndex((prev) => (prev + 1) % promoSlides.length)
+    }, 6000)
+    return () => window.clearInterval(timer)
+  }, [promoSlides.length])
+
+  useEffect(() => {
+    setPromoSlide(0)
+  }, [promoProduct?.id])
+
+  useEffect(() => {
+    if (!promoProduct || promoProduct.images.length <= 1) return
+    const timer = window.setInterval(() => {
+      setPromoSlide((prev) => (prev + 1) % promoProduct.images.length)
+    }, 4000)
+    return () => window.clearInterval(timer)
+  }, [promoProduct])
+  const canPickCustomer = Boolean(
+    store &&
+      user &&
+      hasPermission('customers.view') &&
+      (user.role === 'super_admin' || user.companyId === store.id),
+  )
+  const canCreateQuote = Boolean(
+    store &&
+      user &&
+      user.role !== 'buyer' &&
+      user.role !== 'super_admin' &&
+      user.companyId === store.id &&
+      hasPermission('quotes.create'),
+  )
+
+  useEffect(() => {
+    if (!user || user.role !== 'buyer' || !store || user.companyId !== store.id) return
+    api.buyer
+      .profile()
+      .then((p) => {
+        setCoName((prev) => prev || p.name)
+        setCoPhone((prev) => prev || p.phone)
+        setCoEmail((prev) => prev || p.email)
+        const addr = p.address ?? {}
+        setCoAddress((prev) => prev || addr.street || addr.address || addr.line1 || '')
+        setCoCity((prev) => prev || addr.city || '')
+      })
+      .catch(() => {})
+  }, [user, store])
+
+  useEffect(() => {
+    if (!cartOpen || step !== 'checkout' || !canPickCustomer || customers.length > 0) return
+    api.customers
+      .list()
+      .then(setCustomers)
+      .catch(() => {})
+  }, [cartOpen, step, canPickCustomer, customers.length])
+
+  const canCustomize = Boolean(
+    store &&
+      user &&
+      hasPermission('companies.edit') &&
+      (user.role === 'super_admin' || user.companyId === store.id),
+  )
+  const headerStyle: CSSProperties | undefined =
+    store?.settings.headerBgColor || store?.settings.headerTextColor
+      ? ({
+          ...(store.settings.headerBgColor ? { background: store.settings.headerBgColor } : {}),
+          ...(store.settings.headerTextColor ? { color: store.settings.headerTextColor } : {}),
+        } as CSSProperties)
+      : undefined
+
+  useEffect(() => {
+    setBannerIndex(0)
+  }, [heroSlides.length])
+
+  useEffect(() => {
+    if (heroSlides.length <= 1) return
+    const timer = window.setInterval(() => {
+      setBannerIndex((prev) => (prev + 1) % heroSlides.length)
+    }, 6000)
+    return () => window.clearInterval(timer)
+  }, [heroSlides.length])
+
+  return (
+    <div className="ds sf-page" data-theme="light" style={whiteLabelStyle} id="sf-top">
+      <header className={`sf-header${headerHidden ? ' is-hidden' : ''}`} style={headerStyle}>
+        <div className="sf-wrap sf-header-inner">
+          <a
+            className="ds-brand"
+            href="#sf-top"
+            onClick={() => {
+              setSearchMode(false)
+              setOnlyFavorites(false)
+              setQuery('')
+              setCategoryId('')
+              setBrand('')
+            }}
+          >
+            <StoreBrand
+              name={store?.name ?? t('app.name')}
+              logo={store?.settings.logo}
+              logoWide={store?.settings.logoWide}
+              showStoreName={store?.settings.showStoreName}
+              hideName={searchMode}
+            />
+          </a>
+
+          {searchMode && store ? (
+            <div className="sf-header-search">
+              <label className="ds-search">
+                <Search size={18} />
+                <input
+                  type="search"
+                  autoFocus
+                  value={query}
+                  placeholder={t('common.search')}
+                  aria-label={t('common.search')}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </label>
+              <button
+                type="button"
+                className="ds-icon"
+                aria-label={t('common.close')}
+                title={t('common.close')}
+                onClick={() => {
+                  setSearchMode(false)
+                  setQuery('')
+                  setCategoryId('')
+                  setBrand('')
+                }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+          ) : (
+            <>
+              <nav className="sf-nav" aria-label={t('ui.navigation')}>
+                <a href="#sf-top">{t('storefront.navHome')}</a>
+                <a href="#sf-popular">{t('storefront.navShop')}</a>
+                <a href="#sf-categories">{t('storefront.navCategories')}</a>
+                <a href="#sf-deals">{t('storefront.navDeals')}</a>
+                <a href="#sf-contact">{t('storefront.navContact')}</a>
+              </nav>
+
+              <div className="sf-header-actions">
+                {canCustomize && (
+                  <button
+                    type="button"
+                    className="ds-icon"
+                    aria-label={t('settings.tabHeader')}
+                    title={t('settings.tabHeader')}
+                    onClick={() => setEditorTab('header')}
+                  >
+                    <Pencil size={15} />
+                  </button>
+                )}
+                {store && (
+                  <button
+                    type="button"
+                    className="ds-icon"
+                    aria-label={t('common.search')}
+                    title={t('common.search')}
+                    onClick={() => {
+                      setOnlyFavorites(false)
+                      setSearchMode(true)
+                    }}
+                  >
+                    <Search size={18} />
+                  </button>
+                )}
+                <Preferences showTheme={false} />
+                {store && (
+                  <button
+                    type="button"
+                    className="ds-icon sf-cart-trigger"
+                    aria-label={t('storefront.favorite')}
+                    title={t('storefront.favoritesFilter')}
+                    onClick={() => {
+                      setOnlyFavorites(true)
+                      setSearchMode(true)
+                    }}
+                  >
+                    <Heart size={18} fill="none" />
+                    {favorites.length > 0 && (
+                      <span className="sf-cart-count">{favorites.length}</span>
+                    )}
+                  </button>
+                )}
+                {store && (
+                  <>
+                    <Link
+                      className="ds-icon"
+                      to={
+                        user
+                          ? user.role === 'buyer'
+                            ? `/loja/${store.slug}/conta`
+                            : '/dashboard'
+                          : `/loja/${store.slug}/entrar`
+                      }
+                      aria-label={t('store.profile')}
+                      title={t('store.profile')}
+                    >
+                      <UserRound size={18} />
+                    </Link>
+                    <button
+                      type="button"
+                      className="ds-icon sf-cart-trigger"
+                      aria-label={t('storefront.cart')}
+                      onClick={() => {
+                        setStep('cart')
+                        setCartOpen(true)
+                      }}
+                    >
+                      <ShoppingCart size={18} />
+                      {cartCount > 0 && <span className="sf-cart-count">{cartCount}</span>}
+                    </button>
+                  </>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      </header>
+
+      <main className="sf-wrap" style={{ flex: 1 }}>
+        {loading ? (
+          <p className="ds-note" style={{ marginTop: '1.5rem' }}>
+            {t('common.loading')}
+          </p>
+        ) : notFound || !store ? (
+          <p role="alert" style={{ marginTop: '1.5rem' }}>
+            {t('storefront.notFound')}
+          </p>
+        ) : searchMode ? (
+          <section className="sf-search-layout">
+            <aside className={`sf-filter-panel${mobileFiltersOpen ? ' is-open' : ''}`}>
+              <div className="ds-page-head">
+                <strong>{t('common.filter')}</strong>
+                {(query || categoryId || brand || onlyFavorites) && (
+                  <button
+                    type="button"
+                    className="sf-filter-btn"
+                    style={{ width: 'auto', padding: '0.25rem 0.5rem', fontSize: '0.78rem' }}
+                    onClick={() => {
+                      setQuery('')
+                      setCategoryId('')
+                      setBrand('')
+                      setOnlyFavorites(false)
+                      setMobileFiltersOpen(false)
+                    }}
+                  >
+                    {t('common.cancel')}
+                  </button>
+                )}
+              </div>
+
+              <div className="sf-filter-group">
+                <button
+                  type="button"
+                  className="sf-filter-btn"
+                  aria-pressed={onlyFavorites}
+                  onClick={() => {
+                    setOnlyFavorites((prev) => !prev)
+                    setMobileFiltersOpen(false)
+                  }}
+                >
+                  ♥ {t('storefront.favoritesFilter')} ({favorites.length})
+                </button>
+              </div>
+
+              {activeSections.includes('categories') && categories.length > 0 && (
+                <div className="sf-filter-group">
+                  <h3>{t('products.category')}</h3>
+                  <button
+                    type="button"
+                    className="sf-filter-btn"
+                    aria-pressed={categoryId === ''}
+                    onClick={() => {
+                      setCategoryId('')
+                      setMobileFiltersOpen(false)
+                    }}
+                  >
+                    {t('storefront.allCategories')}
+                  </button>
+                  {categories.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      className="sf-filter-btn"
+                      aria-pressed={categoryId === c.id}
+                      onClick={() => {
+                        setCategoryId(c.id)
+                        setMobileFiltersOpen(false)
+                      }}
+                    >
+                      {c.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {store?.settings.brandMode !== 'single' && brands.length > 0 && (
+                <div className="sf-filter-group">
+                  <h3>{t('products.brand')}</h3>
+                  <button
+                    type="button"
+                    className="sf-filter-btn"
+                    aria-pressed={brand === ''}
+                    onClick={() => {
+                      setBrand('')
+                      setMobileFiltersOpen(false)
+                    }}
+                  >
+                    {t('storefront.allBrands')}
+                  </button>
+                  {brands.map((b) => (
+                    <button
+                      key={b}
+                      type="button"
+                      className="sf-filter-btn"
+                      aria-pressed={brand === b}
+                      onClick={() => {
+                        setBrand(b)
+                        setMobileFiltersOpen(false)
+                      }}
+                    >
+                      {b}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </aside>
+
+            <div className="ds-form">
+              <div className="sf-section-head">
+                <div>
+                  <h2>
+                    {query.trim() ? `"${query.trim()}"` : t('storefront.navShop')} ({filtered.length})
+                  </h2>
+                </div>
+                <Button
+                  type="button"
+                  className="sf-mobile-filter-fab"
+                  onClick={() => {
+                    setMobileFiltersOpen((v) => {
+                      const next = !v
+                      if (next) window.scrollTo({ top: 0, behavior: 'smooth' })
+                      return next
+                    })
+                  }}
+                >
+                  <SlidersHorizontal size={15} />
+                  <span>
+                    {t('common.filter')}
+                    {(categoryId || brand || onlyFavorites)
+                      ? ` (${[categoryId, brand, onlyFavorites].filter(Boolean).length})`
+                      : ''}
+                  </span>
+                </Button>
+              </div>
+
+              {!filtered.length ? (
+                <p className="ds-empty">{t('ui.empty')}</p>
+              ) : (
+                <div className="sf-grid-3">
+                  {filtered.map((product) => (
+                    <StoreProductCard
+                      key={'res-' + product.id}
+                      product={product}
+                      storeSlug={store.slug}
+                      currency={store.currency}
+                      exchange={store.settings.exchangeRates}
+                      locale={locale}
+                      chosenVariantId={selectedVariants[product.id] ?? product.variants[0]?.id ?? ''}
+                      isFavorite={favorites.some((f) => f.id === product.id)}
+                      onSelectVariant={(variantId) =>
+                        setSelectedVariants((prev) => ({ ...prev, [product.id]: variantId }))
+                      }
+                      onToggleFavorite={() => toggleFavorite(product)}
+                      onAddToCart={() => addToCart(product)}
+                      cartQty={cartQtyFor(product)}
+                      onUpdateQty={(delta) => updateQty(cartKeyFor(product), delta)}
+                      onOpenCart={() => {
+                        setStep('cart')
+                        setCartOpen(true)
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+        ) : (
+          <>
+            {activeSections.includes('hero') && (
+              <section
+                className={`sf-hero align-${heroAlign} scrim-${activeHero?.heroScrim ?? 'medium'}${showBannerImages ? ' has-banner' : ''}${heroBgMode === 'solid' ? ' is-solid' : ''}`}
+              >
+                {canCustomize && (
+                  <button
+                    type="button"
+                    className="sf-edit-btn"
+                    aria-label={t('settings.tabHero')}
+                    title={t('settings.tabHero')}
+                    onClick={() => setEditorTab('hero')}
+                  >
+                    <Pencil size={15} />
+                  </button>
+                )}
+                {showBannerImages && activeHero?.heroImage && (
+                  <>
+                    <img
+                      className="sf-hero-bg"
+                      src={activeHero.heroImage}
+                      alt={activeHero.heroTitle || store.name}
+                    />
+                    <div className="sf-hero-scrim" aria-hidden="true" />
+                  </>
+                )}
+                <div className="sf-hero-copy">
+                  <span className="sf-hero-kicker">
+                    {activeHero?.heroKicker || t('storefront.heroKicker')}
+                  </span>
+                  <h1>{activeHero?.heroTitle || store.name}</h1>
+                  <p>
+                    {activeHero?.heroSubtitle ||
+                      `${store.settings.contactInfo.address} · ${store.settings.contactInfo.email}`}
+                  </p>
+                  <a className="sf-hero-btn" href="#sf-catalog">
+                    {activeHero?.heroCta || t('storefront.heroCta')}
+                    <ArrowRight size={17} />
+                  </a>
+                </div>
+                {!showBannerImages && heroAlign !== 'center' && (
+                  <div className="sf-hero-media">
+                    {heroProduct?.images[0] ? (
+                      <img src={heroProduct.images[0]} alt={heroProduct.name} />
+                    ) : (
+                      <Package size={64} />
+                    )}
+                  </div>
+                )}
+                {heroSlides.length > 1 && (
+                  <div className="sf-hero-controls">
+                    <button
+                      type="button"
+                      className="sf-hero-arrow"
+                      aria-label="Anterior"
+                      onClick={() =>
+                        setBannerIndex((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)
+                      }
+                    >
+                      <ChevronLeft size={16} />
+                    </button>
+                    <div className="sf-hero-dots">
+                      {heroSlides.map((s, idx) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          aria-label={`Banner ${idx + 1}`}
+                          aria-current={idx === bannerIndex % heroSlides.length}
+                          onClick={() => setBannerIndex(idx)}
+                        />
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      className="sf-hero-arrow"
+                      aria-label="Siguiente"
+                      onClick={() => setBannerIndex((prev) => (prev + 1) % heroSlides.length)}
+                    >
+                      <ChevronRight size={16} />
+                    </button>
+                  </div>
+                )}
+              </section>
+            )}
+
+            <section className="sf-benefits">
+              <div className="sf-benefit">
+                <span className="sf-benefit-icon">
+                  <Truck size={20} />
+                </span>
+                <div>
+                  <strong>{t('storefront.benefit1Title')}</strong>
+                  <small>{t('storefront.benefit1Sub')}</small>
+                </div>
+              </div>
+              <div className="sf-benefit">
+                <span className="sf-benefit-icon">
+                  <MessageCircle size={20} />
+                </span>
+                <div>
+                  <strong>{t('storefront.benefit2Title')}</strong>
+                  <small>{t('storefront.benefit2Sub')}</small>
+                </div>
+              </div>
+              <div className="sf-benefit">
+                <span className="sf-benefit-icon">
+                  <ShieldCheck size={20} />
+                </span>
+                <div>
+                  <strong>{t('storefront.benefit3Title')}</strong>
+                  <small>{t('storefront.benefit3Sub')}</small>
+                </div>
+              </div>
+              <div className="sf-benefit">
+                <span className="sf-benefit-icon">
+                  <Clock size={20} />
+                </span>
+                <div>
+                  <strong>{t('storefront.benefit4Title')}</strong>
+                  <small>{t('storefront.benefit4Sub')}</small>
+                </div>
+              </div>
+            </section>
+
+            {activeSections.includes('featured') && popularProducts.length > 0 && (
+              <section id="sf-popular" className="sf-section">
+                <div className="sf-section-head">
+                  <div>
+                    <h2>{t('storefront.popularTitle')}</h2>
+                    <p>{t('storefront.popularSub')}</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="ds-btn quiet"
+                    onClick={() => {
+                      setQuery('')
+                      setCategoryId('')
+                      setBrand('')
+                      setSearchMode(true)
+                    }}
+                  >
+                    {t('storefront.viewAll')}
+                    <ArrowRight size={15} />
+                  </button>
+                </div>
+                <div className="sf-grid-4">
+                  {popularProducts.map((product) => (
+                    <StoreProductCard
+                      key={product.id}
+                      product={product}
+                      storeSlug={store.slug}
+                      currency={store.currency}
+                      exchange={store.settings.exchangeRates}
+                      locale={locale}
+                      chosenVariantId={selectedVariants[product.id] ?? product.variants[0]?.id ?? ''}
+                      isFavorite={favorites.some((f) => f.id === product.id)}
+                      highlightTag={t('storefront.bestSeller')}
+                      onSelectVariant={(variantId) =>
+                        setSelectedVariants((prev) => ({ ...prev, [product.id]: variantId }))
+                      }
+                      onToggleFavorite={() => toggleFavorite(product)}
+                      onAddToCart={() => addToCart(product)}
+                      cartQty={cartQtyFor(product)}
+                      onUpdateQty={(delta) => updateQty(cartKeyFor(product), delta)}
+                      onOpenCart={() => {
+                        setStep('cart')
+                        setCartOpen(true)
+                      }}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <section className="sf-promo" style={promoStyle}>
+              {canCustomize && (
+                <button
+                  type="button"
+                  className="sf-edit-btn"
+                  aria-label={t('settings.tabPromo')}
+                  title={t('settings.tabPromo')}
+                  onClick={() => setEditorTab('promo')}
+                >
+                  <Pencil size={15} />
+                </button>
+              )}
+              {promoProduct ? (
+                <>
+                  {(() => {
+                    const promoName = promoProduct.translations?.[language]?.name || promoProduct.name
+                    const promoDesc =
+                      promoProduct.translations?.[language]?.description || promoProduct.description
+                    const currentPrice = promoProduct.promoPrice ?? promoProduct.salePrice
+                    const refPrice = Math.max(promoProduct.marketPrice, promoProduct.salePrice)
+                    const oldPrice = refPrice > currentPrice ? refPrice : null
+                    const discountPct = oldPrice
+                      ? Math.round(((oldPrice - currentPrice) / oldPrice) * 100)
+                      : 0
+                    const useCustomPng =
+                      (activePromo.promoImageMode ?? 'product') === 'custom' &&
+                      Boolean(activePromo.promoImage)
+                    const promoImages = useCustomPng
+                      ? [activePromo.promoImage!]
+                      : promoProduct.images
+                    const activeImg = promoImages[promoSlide % Math.max(promoImages.length, 1)]
+                    const fullPromoText = (activePromo.promoSub || promoDesc || '').trim()
+                    const isLongPromoText = fullPromoText.length > 130
+                    const shortPromoText = isLongPromoText
+                      ? `${fullPromoText.slice(0, 130).replace(/\s+\S*$/, '')}...`
+                      : fullPromoText
+
+                    return (
+                      <>
+                        <div className="sf-promo-copy">
+                          <span className="sf-hero-kicker">
+                            {activePromo.promoKicker || t('storefront.promoKicker')}
+                            {discountPct > 0 ? ` · -${discountPct}%` : ''}
+                          </span>
+                          <h2>{activePromo.promoTitle || promoName}</h2>
+                          {fullPromoText && (
+                            <p className="sf-promo-desc">
+                              {shortPromoText}
+                              {isLongPromoText && (
+                                <>
+                                  {' '}
+                                  <Link
+                                    className="sf-promo-more"
+                                    to={`/loja/${store.slug}/produto/${promoProduct.id}`}
+                                  >
+                                    {t('storefront.more')}
+                                  </Link>
+                                </>
+                              )}
+                            </p>
+                          )}
+                          <div className="sf-promo-price">
+                            <strong>{formatAmount(currentPrice, store.currency, locale)}</strong>
+                            {oldPrice && (
+                              <s>{formatAmount(oldPrice, store.currency, locale)}</s>
+                            )}
+                            {promoProduct.brand && <span>· {promoProduct.brand}</span>}
+                          </div>
+                          <div className="sf-promo-actions">
+                            <Link
+                              className="sf-hero-btn"
+                              to={`/loja/${store.slug}/produto/${promoProduct.id}`}
+                            >
+                              {activePromo.promoCta || t('storefront.viewProduct')}
+                              <ArrowRight size={17} />
+                            </Link>
+                            {cartQtyFor(promoProduct) > 0 ? (
+                              <div className="sf-card-cart-row" style={{ width: 'auto' }}>
+                                <div className="sf-promo-stepper" role="group" aria-label={promoName}>
+                                  <button
+                                    type="button"
+                                    aria-label="-"
+                                    onClick={() => updateQty(cartKeyFor(promoProduct), -1)}
+                                  >
+                                    {cartQtyFor(promoProduct) === 1 ? <Trash2 size={14} /> : '−'}
+                                  </button>
+                                  <span>{cartQtyFor(promoProduct)}</span>
+                                  <button
+                                    type="button"
+                                    aria-label="+"
+                                    onClick={() => updateQty(cartKeyFor(promoProduct), 1)}
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                                <button
+                                  type="button"
+                                  className="sf-promo-open-cart"
+                                  title={t('storefront.cart')}
+                                  aria-label={t('storefront.cart')}
+                                  onClick={() => {
+                                    setStep('cart')
+                                    setCartOpen(true)
+                                  }}
+                                >
+                                  <ShoppingCart size={16} />
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                className="sf-promo-cart-btn"
+                                onClick={() => addToCart(promoProduct)}
+                              >
+                                <ShoppingCart size={16} />
+                                {t('storefront.addToCart')}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                        <div
+                          className={
+                            useCustomPng ? 'sf-promo-custom-media' : 'sf-promo-carousel'
+                          }
+                        >
+                          <Link
+                            to={`/loja/${store.slug}/produto/${promoProduct.id}`}
+                            className={
+                              useCustomPng ? 'sf-promo-custom-link' : 'sf-promo-carousel-frame'
+                            }
+                          >
+                            {activeImg ? (
+                              <img src={activeImg} alt={promoName} />
+                            ) : (
+                              <Package size={48} />
+                            )}
+                          </Link>
+                        </div>
+                      </>
+                    )
+                  })()}
+                </>
+              ) : (
+                <>
+                  <div className="sf-promo-copy">
+                    <span className="sf-hero-kicker">
+                      {activePromo.promoKicker || t('storefront.promoKicker')}
+                    </span>
+                    <h2>{activePromo.promoTitle || t('storefront.promoTitle')}</h2>
+                    <p>{activePromo.promoSub || t('storefront.promoSub')}</p>
+                  </div>
+                  {activePromo.promoImage && (
+                    <img
+                      className="sf-promo-img"
+                      src={activePromo.promoImage}
+                      alt={activePromo.promoTitle || store.name}
+                    />
+                  )}
+                  <a className="sf-hero-btn" href="#sf-deals">
+                    {activePromo.promoCta || t('storefront.promoCta')}
+                    <ArrowRight size={17} />
+                  </a>
+                </>
+              )}
+              {promoSlides.length > 1 && (
+                <div className="sf-promo-dots">
+                  {promoSlides.map((s, idx) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      aria-label={`Promo ${idx + 1}`}
+                      aria-current={idx === promoBarIndex % promoSlides.length}
+                      onClick={() => setPromoBarIndex(idx)}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {categories.length > 0 && (
+              <section id="sf-categories" className="sf-section">
+                <div className="sf-section-head">
+                  <h2>{t('categories.title')}</h2>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    {categoryId && (
+                      <Button className="quiet" onClick={() => setCategoryId('')}>
+                        {t('storefront.allCategories')}
+                      </Button>
+                    )}
+                    <div className="sf-carousel-arrows">
+                      <button
+                        type="button"
+                        className="sf-carousel-arrow"
+                        aria-label={t('storefront.previousSlide')}
+                        onClick={() => scrollCategories(-1)}
+                      >
+                        <ChevronLeft size={18} />
+                      </button>
+                      <button
+                        type="button"
+                        className="sf-carousel-arrow"
+                        aria-label={t('storefront.nextSlide')}
+                        onClick={() => scrollCategories(1)}
+                      >
+                        <ChevronRight size={18} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div
+                  className="sf-categories-grid"
+                  ref={categoriesTrackRef}
+                  onPointerDown={(e) => {
+                    if (e.pointerType !== 'mouse' || e.button !== 0) return
+                    const el = categoriesTrackRef.current
+                    if (!el) return
+                    categoryDragRef.current = {
+                      active: true,
+                      startX: e.clientX,
+                      scrollLeft: el.scrollLeft,
+                      moved: false,
+                    }
+                  }}
+                  onPointerMove={(e) => {
+                    const drag = categoryDragRef.current
+                    const el = categoriesTrackRef.current
+                    if (!drag.active || !el) return
+                    const dx = e.clientX - drag.startX
+                    if (Math.abs(dx) > 5) drag.moved = true
+                    el.scrollLeft = drag.scrollLeft - dx
+                  }}
+                  onPointerUp={() => {
+                    categoryDragRef.current.active = false
+                    setTimeout(() => {
+                      categoryDragRef.current.moved = false
+                    }, 0)
+                  }}
+                  onPointerCancel={() => {
+                    categoryDragRef.current.active = false
+                    categoryDragRef.current.moved = false
+                  }}
+                >
+                  {(categories.some((c) => !c.parentId)
+                    ? categories.filter((c) => !c.parentId)
+                    : categories
+                  ).map((c) => {
+                    const catName = c.translations?.[language]?.name || c.name
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        className="sf-category-tile"
+                        aria-pressed={categoryId === c.id}
+                        onClick={() => {
+                          if (categoryDragRef.current.moved) return
+                          setCategoryId(c.id)
+                          setSearchMode(true)
+                        }}
+                      >
+                        <span className="sf-category-thumb">
+                          {c.image ? <img src={c.image} alt={catName} /> : <Tag size={22} />}
+                        </span>
+                        <span>{catName}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </section>
+            )}
+
+            {store?.settings.brandMode !== 'single' && brands.length > 0 && (
+              <section id="sf-brands" className="sf-section">
+                <div className="sf-section-head">
+                  <h2>{t('storefront.shopByBrand')}</h2>
+                  {brand && (
+                    <Button className="quiet" onClick={() => setBrand('')}>
+                      {t('storefront.allBrands')}
+                    </Button>
+                  )}
+                </div>
+                <div className="sf-brands">
+                  {brands.map((b) => (
+                    <button
+                      key={b}
+                      type="button"
+                      className="sf-brand-tile"
+                      aria-pressed={brand === b}
+                      onClick={() => {
+                        setBrand(b)
+                        setSearchMode(true)
+                      }}
+                    >
+                      {b}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {deals.length > 0 && (
+              <section id="sf-deals" className="sf-section">
+                <div className="sf-section-head">
+                  <div>
+                    <h2>{t('storefront.bestDeals')}</h2>
+                    <p>{t('storefront.bestDealsSub')}</p>
+                  </div>
+                </div>
+                <div className="sf-grid-4">
+                  {deals.map((product) => (
+                    <StoreProductCard
+                      key={'deal-' + product.id}
+                      product={product}
+                      storeSlug={store.slug}
+                      currency={store.currency}
+                      exchange={store.settings.exchangeRates}
+                      locale={locale}
+                      chosenVariantId={selectedVariants[product.id] ?? product.variants[0]?.id ?? ''}
+                      isFavorite={favorites.some((f) => f.id === product.id)}
+                      onSelectVariant={(variantId) =>
+                        setSelectedVariants((prev) => ({ ...prev, [product.id]: variantId }))
+                      }
+                      onToggleFavorite={() => toggleFavorite(product)}
+                      onAddToCart={() => addToCart(product)}
+                      cartQty={cartQtyFor(product)}
+                      onUpdateQty={(delta) => updateQty(cartKeyFor(product), delta)}
+                      onOpenCart={() => {
+                        setStep('cart')
+                        setCartOpen(true)
+                      }}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <section id="sf-contact" className="sf-promo">
+              <div>
+                <h2>{t('storefront.stayConnected')}</h2>
+                <p>{t('storefront.stayConnectedSub')}</p>
+              </div>
+              {whatsappDigits && (
+                <a
+                  className="sf-hero-btn"
+                  href={`https://wa.me/${whatsappDigits}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <MessageCircle size={18} />
+                  {t('storefront.whatsapp')}
+                </a>
+              )}
+            </section>
+          </>
+        )}
+      </main>
+
+      {store && (
+        <footer className="sf-footer">
+          <div className="sf-wrap">
+            <div className="sf-footer-grid">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem' }}>
+                <span className="ds-brand">
+                  <StoreBrand
+                    name={store.name}
+                    logo={store.settings.logo}
+                    logoWide={store.settings.logoWide}
+                    showStoreName={store.settings.showStoreName}
+                    iconSize={20}
+                  />
+                </span>
+                <p style={{ fontSize: '0.825rem', color: 'var(--color-text-secondary)' }}>
+                  {store.settings.contactInfo.address}
+                </p>
+              </div>
+              <div>
+                <h4>{t('storefront.quickLinks')}</h4>
+                <ul>
+                  <li>
+                    <a href="#sf-top">{t('storefront.navHome')}</a>
+                  </li>
+                  <li>
+                    <a href="#sf-catalog">{t('storefront.navShop')}</a>
+                  </li>
+                  <li>
+                    <Link
+                      to={
+                        user
+                          ? user.role === 'buyer'
+                            ? `/loja/${store.slug}/conta`
+                            : '/dashboard'
+                          : `/loja/${store.slug}/cadastro`
+                      }
+                    >
+                      {user ? t('store.profile') : t('storefront.createAccount')}
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+              <div>
+                <h4>{t('storefront.navCategories')}</h4>
+                <ul>
+                  {categories.slice(0, 4).map((c) => (
+                    <li key={c.id}>
+                      <a
+                        href="#sf-catalog"
+                        onClick={() => setCategoryId(c.id)}
+                      >
+                        {c.name}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h4>{t('storefront.customerService')}</h4>
+                <ul>
+                  <li>{store.settings.contactInfo.phone}</li>
+                  <li>{store.settings.contactInfo.email}</li>
+                </ul>
+              </div>
+            </div>
+            <div className="sf-footer-bottom">
+              <span>© {new Date().getFullYear()} {store.name}</span>
+              <span>{t('app.name')}</span>
+            </div>
+          </div>
+        </footer>
+      )}
+
+      <dialog
+        ref={cartDialogRef}
+        className="ds-dialog wide"
+        aria-label={t('storefront.cart')}
+        onClose={() => setCartOpen(false)}
+      >
+        <div className="ds-dialog-head">
+          <h2>
+            {step === 'cart'
+              ? `${t('storefront.cart')} (${cartCount})`
+              : step === 'checkout'
+                ? t('storefront.proceedCheckout')
+                : t('storefront.orderSuccessTitle')}
+          </h2>
+          <Button className="quiet" onClick={() => setCartOpen(false)}>
+            {t('common.close')}
+          </Button>
+        </div>
+
+        {step === 'done' && (createdOrderId || createdQuoteId) ? (
+          <div className="ds-form" style={{ textAlign: 'center', alignItems: 'center' }}>
+            <CheckCircle2 size={44} color="var(--color-success)" />
+            <p style={{ fontWeight: 700 }}>
+              {createdQuoteId
+                ? t('quotes.createdFromCartSuccess').replace('{{id}}', createdQuoteId.toUpperCase())
+                : t('storefront.orderSuccessSub').replace('{{id}}', createdOrderId!)}
+            </p>
+            {!createdQuoteId && (
+              <div className="sf-track" style={{ width: '100%', textAlign: 'left' }}>
+                <div className="sf-track-step">
+                  <CheckCircle2 size={17} color="var(--color-success)" />
+                  <span>{t('storefront.stepReceived')}</span>
+                </div>
+                <div className="sf-track-step">
+                  <Clock size={17} color="var(--color-primary)" />
+                  <span>{t('storefront.stepPreparing')}</span>
+                </div>
+                <div className="sf-track-step" style={{ color: 'var(--color-text-secondary)' }}>
+                  <Truck size={17} />
+                  <span>{t('storefront.stepDelivery')}</span>
+                </div>
+              </div>
+            )}
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+              {createdQuoteId && (
+                <Link className="ds-btn secondary" to="/quotes">
+                  {t('quotes.viewInPanel')}
+                </Link>
+              )}
+              {!createdQuoteId && !user && store && (
+                <Link className="ds-btn secondary" to={`/loja/${store.slug}/cadastro`}>
+                  {t('storefront.createAccount')}
+                </Link>
+              )}
+              <Button
+                onClick={() => {
+                  setCartOpen(false)
+                  setStep('cart')
+                }}
+              >
+                {t('storefront.continueShopping')}
+              </Button>
+            </div>
+          </div>
+        ) : !cart.length ? (
+          <p className="ds-empty" style={{ marginTop: '0.75rem' }}>
+            {t('storefront.emptyCart')}
+          </p>
+        ) : step === 'cart' ? (
+          <>
+            <div className="sf-cart-list">
+              {cart.map((item) => {
+                const itemName = item.product.translations?.[language]?.name || item.product.name
+                return (
+                  <div key={item.key} className="sf-cart-item">
+                    <div className="sf-cart-thumb">
+                      {item.product.images[0] ? (
+                        <img src={item.product.images[0]} alt={itemName} />
+                      ) : (
+                        <Package size={22} />
+                      )}
+                    </div>
+                    <div className="sf-cart-body">
+                      <div className="sf-cart-top">
+                        <div className="sf-cart-title">
+                          <strong>{itemName}</strong>
+                          {item.variantLabel && <small> · {item.variantLabel}</small>}
+                        </div>
+                        <button
+                          type="button"
+                          className="ds-icon sf-cart-del"
+                          aria-label={t('common.delete')}
+                          onClick={() => setCart((prev) => prev.filter((i) => i.key !== item.key))}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                      <div className="sf-cart-bottom">
+                        <strong className="sf-cart-price">
+                          {formatAmount(item.unitPrice * item.quantity, store?.currency ?? 'PYG', locale)}
+                        </strong>
+                        <div className="ds-qty" style={{ height: 30 }}>
+                          <button type="button" onClick={() => updateQty(item.key, -1)}>
+                            -
+                          </button>
+                          <span>{item.quantity}</span>
+                          <button type="button" onClick={() => updateQty(item.key, 1)}>
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            <dl className="sf-cart-summary">
+              <div>
+                <dt>{t('storefront.subtotal')}</dt>
+                <dd>{formatAmount(cartTotal, store?.currency ?? 'PYG', locale)}</dd>
+              </div>
+              <div>
+                <dt>{t('storefront.shipping')}</dt>
+                <dd>{t('storefront.shippingFree')}</dd>
+              </div>
+              <div className="sf-cart-total">
+                <dt>{t('storefront.total')}</dt>
+                <dd>{formatAmount(cartTotal, store?.currency ?? 'PYG', locale)}</dd>
+              </div>
+            </dl>
+
+            <div className="ds-form-actions" style={{ marginTop: '0.85rem' }}>
+              <Button style={{ width: '100%', justifyContent: 'center' }} onClick={() => setStep('checkout')}>
+                {t('storefront.proceedCheckout')}
+                <ArrowRight size={17} />
+              </Button>
+            </div>
+          </>
+        ) : (
+          <form className="ds-form" onSubmit={checkout}>
+            <div className="ds-form-grid">
+              <div className="ds-form-span">
+                <Field
+                  id="co-name"
+                  name="customerName"
+                  label={t('storefront.customerName')}
+                  value={coName}
+                  onChange={(e) => setCoName(e.target.value)}
+                  required
+                  action={
+                    canPickCustomer ? (
+                      <button
+                        type="button"
+                        className="ds-icon"
+                        title={t('storefront.selectCustomer')}
+                        aria-label={t('storefront.selectCustomer')}
+                        onClick={() => setCustomerPickerOpen((prev) => !prev)}
+                      >
+                        <UserRound size={17} />
+                      </button>
+                    ) : undefined
+                  }
+                />
+                {canPickCustomer && customerPickerOpen && (
+                  <div className="sf-product-picker" style={{ marginTop: '0.5rem' }}>
+                    <label className="ds-search">
+                      <Search size={15} />
+                      <input
+                        type="search"
+                        value={customerQuery}
+                        placeholder={t('storefront.searchCustomer')}
+                        onChange={(e) => setCustomerQuery(e.target.value)}
+                      />
+                    </label>
+                    <ul className="sf-product-picker-list">
+                      {customers
+                        .filter((c) => {
+                          const q = customerQuery.trim().toLowerCase()
+                          if (!q) return true
+                          return (
+                            c.name.toLowerCase().includes(q) ||
+                            c.phone.toLowerCase().includes(q) ||
+                            c.email.toLowerCase().includes(q)
+                          )
+                        })
+                        .map((c) => (
+                          <li key={c.id}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCoName(c.name)
+                                setCoPhone(c.phone)
+                                setCoEmail(c.email)
+                                const addr = c.address ?? {}
+                                setCoAddress(
+                                  addr.street ||
+                                    addr.address ||
+                                    addr.line1 ||
+                                    [addr.neighborhood, addr.complement].filter(Boolean).join(', '),
+                                )
+                                setCoCity(addr.city || '')
+                                setCustomerPickerOpen(false)
+                              }}
+                            >
+                              <UserRound size={16} />
+                              <div>
+                                <strong>{c.name}</strong>
+                                <small>
+                                  {c.phone}
+                                  {c.address?.city ? ` · ${c.address.city}` : ''}
+                                </small>
+                              </div>
+                            </button>
+                          </li>
+                        ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+              <Field
+                id="co-phone"
+                name="customerPhone"
+                label={t('storefront.customerPhone')}
+                value={coPhone}
+                onChange={(e) => setCoPhone(e.target.value)}
+                required
+              />
+              <Field
+                id="co-email"
+                name="customerEmail"
+                type="email"
+                label={t('storefront.customerEmail')}
+                value={coEmail}
+                onChange={(e) => setCoEmail(e.target.value)}
+              />
+              <Field
+                id="co-addr"
+                name="address"
+                label={t('storefront.address')}
+                value={coAddress}
+                onChange={(e) => setCoAddress(e.target.value)}
+              />
+              <Field
+                id="co-city"
+                name="city"
+                label={t('storefront.city')}
+                value={coCity}
+                onChange={(e) => setCoCity(e.target.value)}
+              />
+            </div>
+
+            <div className="ds-price-box">
+              <strong>
+                {t('storefront.total')}: {formatAmount(cartTotal, store?.currency ?? 'PYG', locale)}
+              </strong>
+            </div>
+
+            {orderError && <p role="alert">{orderError}</p>}
+            <div className="ds-form-actions" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <Button className="quiet" onClick={() => setStep('cart')}>
+                {t('common.back')}
+              </Button>
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                {canCreateQuote && (
+                  <Button
+                    type="button"
+                    className="secondary"
+                    disabled={busy}
+                    onClick={() => void saveAsQuote()}
+                  >
+                    {t('quotes.saveFromCart')}
+                  </Button>
+                )}
+                <Button type="submit" disabled={busy}>
+                  {t(busy ? 'common.loading' : 'storefront.checkout')}
+                </Button>
+              </div>
+            </div>
+          </form>
+        )}
+      </dialog>
+      {canCustomize && store && (
+        <>
+          {!searchMode && (
+            <button
+              type="button"
+              className="sf-customize-fab"
+              onClick={() => setEditorTab('general')}
+            >
+              <Palette size={17} />
+              <span>{t('settings.customizeStore')}</span>
+            </button>
+          )}
+          <StorefrontEditorModal
+            open={editorTab !== null}
+            initialTab={editorTab ?? 'general'}
+            companyId={store.id}
+            currency={store.currency}
+            settings={store.settings}
+            products={products}
+            onClose={() => setEditorTab(null)}
+            onSaved={(nextSettings) =>
+              setStore((prev) => (prev ? { ...prev, settings: nextSettings } : prev))
+            }
+            onProductUpdated={(updatedProd) =>
+              setProducts((prev) => prev.map((p) => (p.id === updatedProd.id ? updatedProd : p)))
+            }
+          />
+        </>
+      )}
+    </div>
+  )
+}

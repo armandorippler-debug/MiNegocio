@@ -13,10 +13,10 @@ const AppContext = createContext<AppContextType | undefined>(undefined)
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [company, setCompany] = useState<Company | null>(null)
-  const [theme, setTheme] = useState<'light' | 'dark'>('light')
+  const [theme, setTheme] = useState<'light' | 'dark'>(()=>localStorage.getItem('mn-theme')==='dark'?'dark':'light')
 
   return (
-    <AppContext.Provider value={{ company, setCompany, theme, setTheme, loading: false }}>
+    <AppContext.Provider value={{ company, setCompany, theme, setTheme: value=>{setTheme(value);localStorage.setItem('mn-theme',value)}, loading: false }}>
       {children}
     </AppContext.Provider>
   )

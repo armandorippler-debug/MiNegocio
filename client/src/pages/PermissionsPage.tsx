@@ -4,7 +4,9 @@ import { api } from '../services/api'
 
 const PermissionsPage: React.FC = () => {
   const { t } = useI18n()
-  const [permissions, setPermissions] = useState<Array<{ key: string; label: string; module: string }>>([])
+  const [permissions, setPermissions] = useState<
+    Array<{ key: string; label: string; module: string }>
+  >([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -24,19 +26,19 @@ const PermissionsPage: React.FC = () => {
   const modules = [...new Set(permissions.map((p) => p.module))]
 
   return (
-    <div className="permissions-page">
-      <div className="page-header">
+    <section className="permissions-page">
+      <div className="ds-page-head">
         <h1>{t('permissions.title')}</h1>
       </div>
 
-      {error && <div className="error-message">{error}</div>}
+      {error && <p role="alert">{error}</p>}
 
       {loading ? (
-        <div className="loading">{t('common.loading')}</div>
+        <p className="ds-note">{t('common.loading')}</p>
       ) : (
         <div className="permissions-grid">
           {modules.map((module) => (
-            <section key={module} className="permission-module">
+            <section key={module} className="card permission-module">
               <h3>{module}</h3>
               <ul className="permission-list">
                 {permissions
@@ -45,7 +47,7 @@ const PermissionsPage: React.FC = () => {
                     <li key={p.key}>
                       <label className="permission-item">
                         <input type="checkbox" disabled />
-                        {p.label}
+                        <span>{t('rights.' + p.key.replaceAll('.', '_'))}</span>
                       </label>
                     </li>
                   ))}
@@ -54,7 +56,7 @@ const PermissionsPage: React.FC = () => {
           ))}
         </div>
       )}
-    </div>
+    </section>
   )
 }
 

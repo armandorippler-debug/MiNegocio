@@ -1,0 +1,330 @@
+import { useEffect, useRef, useState } from 'react'
+import { Plus, UserRound, X } from 'lucide-react'
+import { useAuth } from '../contexts/AuthContext'
+import { useI18n } from '../contexts/I18nContext'
+import { api } from '../services/api'
+import { Button, DataTable, Field } from '../components/ui/System'
+import type { Customer } from '../../../shared/types'
+
+function CustomerDetails({
+  customer,
+  canEdit,
+  canDelete,
+  onUpdated,
+  onDeleted,
+}: {
+  customer: Customer
+  canEdit: boolean
+  canDelete: boolean
+  onUpdated: (c: Customer) => void
+  onDeleted: (id: string) => void
+}) {
+  const { t } = useI18n()
+  const [name, setName] = useState(customer.name)
+  const [email, setEmail] = useState(customer.email)
+  const [phone, setPhone] = useState(customer.phone)
+  const [document, setDocument] = useState(customer.document ?? '')
+  const savedStreet =
+    customer.address?.street || customer.address?.address || customer.address?.line1 || ''
+  const savedCity = customer.address?.city || ''
+  const [street, setStreet] = useState(savedStreet)
+  const [city, setCity] = useState(savedCity)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [saved, setSaved] = useState(false)
+
+  const isDirty =
+    name !== customer.name ||
+    email !== customer.email ||
+    phone !== customer.phone ||
+    (document.trim() || '') !== (customer.document ?? '') ||
+    street.trim() !== savedStreet ||
+    city.trim() !== savedCity
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault()
+    if (busy) return
+    setBusy(true)
+    setError(null)
+    setSaved(false)
+    try {
+      const nextAddress =
+        street.trim() || city.trim()
+          ? {
+              ...(customer.address ?? {}),
+              street: street.trim(),
+              city: city.trim(),
+            }
+          : null
+      const updated = await api.customers.update(customer.id, {
+        name,
+        email,
+        phone,
+        document: document.trim() ? document.trim() : null,
+        address: nextAddress,
+      })
+      onUpdated(updated)
+      setSaved(true)
+    } catch {
+      setError(t('customers.saveError'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function remove() {
+    if (busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      await api.customers.delete(customer.id)
+      onDeleted(customer.id)
+    } catch {
+      setError(t('customers.saveError'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="ds-form">
+      <h3>{customer.name}</h3>
+      {canEdit ? (
+        <form className="ds-form" onSubmit={save}>
+          <div className="ds-form-grid">
+            <Field
+              id={`cu-name-${customer.id}`}
+              label={t('customers.name')}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
+            <Field
+              id={`cu-phone-${customer.id}`}
+              label={t('storefront.customerPhone')}
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+            <Field
+              id={`cu-email-${customer.id}`}
+              label={t('customers.email')}
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+            <Field
+              id={`cu-doc-${customer.id}`}
+              label={t('customers.document')}
+              value={document}
+              onChange={(e) => setDocument(e.target.value)}
+            />
+            <Field
+              id={`cu-street-${customer.id}`}
+              label={t('storefront.address')}
+              value={street}
+              onChange={(e) => setStreet(e.target.value)}
+            />
+            <Field
+              id={`cu-city-${customer.id}`}
+              label={t('storefront.city')}
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+            />
+          </div>
+          {error && <p role="alert">{error}</p>}
+          {saved && <p className="ds-note">{t('common.success')}</p>}
+          <div className="ds-form-actions">
+            {canDelete && (
+              <Button className="danger" disabled={busy} onClick={() => void remove()}>
+                {t('common.delete')}
+              </Button>
+            )}
+            <Button type="submit" disabled={busy || !isDirty}>
+              {t(busy ? 'common.loading' : 'common.save')}
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <>
+          <p>{customer.email || '—'}</p>
+          <p>{customer.phone || '—'}</p>
+          <p>{customer.document || '—'}</p>
+        </>
+      )}
+    </div>
+  )
+}
+
+export default function CustomersPage() {
+  const { hasPermission } = useAuth()
+  const { t } = useI18n()
+  const [rows, setRows] = useState<Customer[]>()
+  const [failed, setFailed] = useState(false)
+  const [creating, setCreating] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [bulkFeedback, setBulkFeedback] = useState<string | null>(null)
+  const [createError, setCreateError] = useState<string | null>(null)
+  const dialogRef = useRef<HTMLDialogElement>(null)
+
+  const canCreate = hasPermission('customers.create')
+  const canEdit = hasPermission('customers.edit')
+  const canDelete = hasPermission('customers.delete')
+
+  useEffect(() => {
+    api.customers
+      .list()
+      .then(setRows)
+      .catch(() => setFailed(true))
+  }, [])
+
+  useEffect(() => {
+    if (creating) dialogRef.current?.showModal()
+    else dialogRef.current?.close()
+  }, [creating])
+
+  async function handleCreate(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (busy) return
+    setBusy(true)
+    setCreateError(null)
+    const form = new FormData(e.currentTarget)
+    const doc = String(form.get('document') ?? '').trim()
+    const newStreet = String(form.get('street') ?? '').trim()
+    const newCity = String(form.get('city') ?? '').trim()
+    try {
+      const created = await api.customers.create({
+        name: String(form.get('name')),
+        email: String(form.get('email') ?? ''),
+        phone: String(form.get('phone') ?? ''),
+        document: doc ? doc : null,
+        address:
+          newStreet || newCity
+            ? {
+                street: newStreet,
+                city: newCity,
+              }
+            : null,
+      })
+      setRows((prev) => (prev ? [created, ...prev] : [created]))
+      e.currentTarget.reset()
+      setCreating(false)
+    } catch {
+      setCreateError(t('customers.saveError'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="dashboard-page">
+      <div className="ds-page-head">
+        <h1>{t('customers.title')}</h1>
+        {canCreate && (
+          <Button onClick={() => setCreating(true)}>
+            <Plus size={17} />
+            {t('customers.create')}
+          </Button>
+        )}
+      </div>
+
+      {bulkFeedback && <p className="ds-note" role="status">{bulkFeedback}</p>}
+
+      {failed ? (
+        <p role="alert">{t('customers.loadError')}</p>
+      ) : !rows ? (
+        <p className="ds-note">{t('common.loading')}</p>
+      ) : (
+        <DataTable
+          rows={rows}
+          onDeleteSelected={
+            canDelete
+              ? async (ids) => {
+                  setBulkFeedback(null)
+                  const res = await api.customers.bulkDelete(ids)
+                  const deleted = new Set(res.deletedIds)
+                  setRows((prev) => prev?.filter((c) => !deleted.has(c.id)))
+                  if (res.blockedIds.length > 0) {
+                    setBulkFeedback(
+                      t('customers.bulkBlocked')
+                        .replace('{{deleted}}', String(res.deletedIds.length))
+                        .replace('{{blocked}}', String(res.blockedIds.length)),
+                    )
+                  }
+                }
+              : undefined
+          }
+          columns={[
+            [
+              'customers.name',
+              (c) => (
+                <strong className="ds-name">
+                  <UserRound size={17} />
+                  {c.name}
+                </strong>
+              ),
+            ],
+            ['customers.phone', (c) => c.phone || '—'],
+            ['customers.email', (c) => c.email || '—'],
+            ['customers.document', (c) => c.document ?? '—'],
+          ]}
+          details={(c) => (
+            <CustomerDetails
+              key={c.id}
+              customer={c}
+              canEdit={canEdit}
+              canDelete={canDelete}
+              onUpdated={(updated) =>
+                setRows((prev) => prev?.map((item) => (item.id === updated.id ? updated : item)))
+              }
+              onDeleted={(id) => setRows((prev) => prev?.filter((item) => item.id !== id))}
+            />
+          )}
+        />
+      )}
+
+      {canCreate && (
+        <dialog
+          ref={dialogRef}
+          className="ds-dialog"
+          aria-label={t('customers.create')}
+          onClose={() => setCreating(false)}
+        >
+          <div className="ds-dialog-head">
+            <h2>{t('customers.create')}</h2>
+            <button
+              type="button"
+              className="ds-icon"
+              aria-label={t('common.close')}
+              onClick={() => setCreating(false)}
+            >
+              <X size={18} />
+            </button>
+          </div>
+          <form className="ds-form" onSubmit={handleCreate}>
+            <div className="ds-form-grid">
+              <Field id="new-cu-name" name="name" label={t('customers.name')} required />
+              <Field
+                id="new-cu-phone"
+                name="phone"
+                label={t('storefront.customerPhone')}
+              />
+              <Field id="new-cu-email" name="email" type="email" label={t('customers.email')} />
+              <Field id="new-cu-doc" name="document" label={t('customers.document')} />
+              <Field id="new-cu-street" name="street" label={t('storefront.address')} />
+              <Field id="new-cu-city" name="city" label={t('storefront.city')} />
+            </div>
+            {createError && <p role="alert">{createError}</p>}
+            <div className="ds-form-actions">
+              <Button className="quiet" onClick={() => setCreating(false)}>
+                {t('common.cancel')}
+              </Button>
+              <Button type="submit" disabled={busy}>
+                {t(busy ? 'common.loading' : 'common.create')}
+              </Button>
+            </div>
+          </form>
+        </dialog>
+      )}
+    </section>
+  )
+}

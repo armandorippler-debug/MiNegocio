@@ -17,10 +17,79 @@ export interface RegionalSettings {
   taxId: string
 }
 
+export interface HeroSlide {
+  id: string
+  heroBgMode?: 'gradient' | 'solid' | 'image'
+  heroImage?: string | null
+  heroAlign?: 'left' | 'center' | 'right'
+  heroScrim?: 'light' | 'medium' | 'strong'
+  heroKicker?: string | null
+  heroTitle?: string | null
+  heroSubtitle?: string | null
+  heroCta?: string | null
+}
+
+export interface PromoSlide {
+  id: string
+  promoProductId?: string | null
+  promoImageMode?: 'product' | 'custom'
+  promoImage?: string | null
+  promoBgColor?: string | null
+  promoTextColor?: string | null
+  promoUseGradient?: boolean
+  promoKicker?: string | null
+  promoTitle?: string | null
+  promoSub?: string | null
+  promoCta?: string | null
+}
+
+export interface ExchangeRatesMap {
+  brlToPyg: number
+  usdToPyg: number
+  usdToBrl: number
+}
+
+export interface ExchangeRateConfig {
+  enabled: boolean
+  showInStorefront: boolean
+  secondaryCurrency: Currency
+  rates: ExchangeRatesMap
+}
+
 export interface CompanySettings {
   theme: 'light' | 'dark'
   domain: string | null
   logo: string | null
+  logoWide?: string | null
+  panelLogo?: string | null
+  panelPrimaryColor?: string | null
+  panelHoverColor?: string | null
+  panelTextColor?: string | null
+  favicon?: string | null
+  showStoreName?: boolean
+  exchangeRates?: ExchangeRateConfig
+  headerBgColor?: string | null
+  headerTextColor?: string | null
+  heroBanners?: string[]
+  heroSlides?: HeroSlide[]
+  heroAlign?: 'left' | 'center' | 'right'
+  heroBgMode?: 'gradient' | 'solid' | 'image'
+  heroScrim?: 'light' | 'medium' | 'strong'
+  heroKicker?: string | null
+  heroTitle?: string | null
+  heroSubtitle?: string | null
+  heroCta?: string | null
+  promoBgColor?: string | null
+  promoTextColor?: string | null
+  promoUseGradient?: boolean
+  promoKicker?: string | null
+  promoTitle?: string | null
+  promoSub?: string | null
+  promoCta?: string | null
+  promoImage?: string | null
+  promoProductId?: string | null
+  promoImageMode?: 'product' | 'custom'
+  promoSlides?: PromoSlide[]
   primaryColor: string
   secondaryColor: string
   contactInfo: {
@@ -31,6 +100,7 @@ export interface CompanySettings {
   }
   featuredProducts: string[]
   homepageSections: string[]
+  brandMode?: 'multi' | 'single'
 }
 
 export interface Company {
@@ -76,6 +146,9 @@ export interface User {
   phone: string
   status: 'active' | 'inactive'
   permissions: Permission[]
+  customPermissions?: Permission[]
+  roleIds?: string[]
+  invitePending?: boolean
   language: Language
   createdAt: string
   updatedAt: string
@@ -100,8 +173,11 @@ export interface Product {
   unit: string
   status: 'published' | 'draft' | 'archived'
   images: string[]
+  productUrl?: string | null
+  imageSources?: Array<{ url: string; originalUrl?: string; source?: string }>
   variants: ProductVariant[]
   attributes: Record<string, string>
+  translations?: Partial<Record<Language, { name?: string; description?: string }>>
   createdAt: string
   updatedAt: string
 }
@@ -124,6 +200,9 @@ export interface Category {
   name: string
   parentId: string | null
   slug: string
+  image?: string | null
+  active?: boolean
+  translations?: Partial<Record<Language, { name: string }>>
   createdAt: string
   updatedAt: string
 }
@@ -152,6 +231,38 @@ export interface OrderItem {
   total: number
 }
 
+export type OrderPaymentMethod = 'cash' | 'transfer' | 'pix' | 'card' | 'other'
+export type OrderPaymentStatus = 'unpaid' | 'partial' | 'paid'
+
+export interface OrderPayment {
+  id: string
+  amount: number
+  method: OrderPaymentMethod
+  note?: string | null
+  recordedBy: string
+  recordedAt: string
+}
+
+export interface OrderInstallment {
+  id: string
+  number: number
+  amount: number
+  dueDate: string
+  status: 'pending' | 'paid'
+  paidAt?: string | null
+  paymentId?: string | null
+}
+
+export interface OrderInvoiceRecord {
+  invoiceNumber: string
+  invoicedAt: string
+  invoiceStatus: 'cancelled' | 'credited'
+  cancelledAt: string
+  reason: string
+  creditNoteNumber?: string | null
+  paymentCondition?: 'cash' | 'credit'
+}
+
 export interface Order {
   id: string
   companyId: string
@@ -164,6 +275,20 @@ export interface Order {
   discount: number
   total: number
   currency: Currency
+  invoiced?: boolean
+  invoiceNumber?: string | null
+  invoicedAt?: string | null
+  invoiceStatus?: 'active' | 'cancelled' | 'credited'
+  invoiceCancelledAt?: string | null
+  invoiceCancellationReason?: string | null
+  creditNoteNumber?: string | null
+  invoiceHistory?: OrderInvoiceRecord[]
+  paymentCondition?: 'cash' | 'credit'
+  paymentStatus?: OrderPaymentStatus
+  paidAmount?: number
+  dueDate?: string | null
+  payments?: OrderPayment[]
+  installments?: OrderInstallment[]
   createdAt: string
   updatedAt: string
 }

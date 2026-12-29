@@ -1,3 +1,5 @@
+import {ArrowRight,Eye,EyeOff,ChevronDown,Users} from 'lucide-react'
+import {Field,Button} from '../components/ui/System'
 import { useI18n } from '../contexts/I18nContext'
 import { useAuth } from '../contexts/AuthContext'
 import { useNavigate } from 'react-router-dom'
@@ -18,6 +20,7 @@ const LoginPage = () => {
   const { login } = useAuth()
   const navigate = useNavigate()
   const [error, setError] = useState(false)
+  const [visible,setVisible]=useState(false)
   const [busy, setBusy] = useState(false)
   async function submit(email: string, password: string) {
     if (busy || !import.meta.env.DEV) return
@@ -38,45 +41,15 @@ const LoginPage = () => {
     void submit(String(form.get('email')), String(form.get('password')))
   }
   if (!import.meta.env.DEV) return <p role="alert">{t('auth.unavailable')}</p>
-  return (
-    <div className="login-page">
-      {error && <p role="alert">{t('auth.invalidCredentials')}</p>}
-      <form onSubmit={handleLogin} className="login-form">
-        <h2>{t('auth.login')}</h2>
-        <div className="form-group">
-          <label htmlFor="email">{t('auth.email')}</label>
-          <input id="email" type="email" name="email" required />
-        </div>
-        <div className="form-group">
-          <label htmlFor="password">{t('auth.password')}</label>
-          <input id="password" type="password" name="password" required />
-        </div>
-        <button disabled={busy} type="submit" className="btn-primary">
-          {t('auth.login')}
-        </button>
-        <p>
-          {t('auth.noAccount')} <a href="/signup">{t('auth.signUp')}</a>
-        </p>
-      </form>
-
-      {import.meta.env.DEV && demoAccounts.length > 0 && (
-        <div className="demo-accounts">
-          <h3>{t('auth.demoAccounts')}</h3>
-          {demoAccounts.map((account) => (
-            <button
-              disabled={busy}
-              key={account.id}
-              type="button"
-              className="btn-demo"
-              onClick={() => submit(account.email, account.password)}
-            >
-              {account.name} ({account.email})
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  )
+  return <div className="login-page"><h1>{t('ui.welcome')}</h1><p>{t('ui.intro')}</p>
+ <form onSubmit={handleLogin}>
+ <Field label={t('auth.email')} id="email" type="email" name="email" autoComplete="username" required/>
+ <Field label={t('auth.password')} id="password" name="password" type={visible?'text':'password'} autoComplete="current-password" required action={<button className="ds-icon" type="button" aria-label={t(visible?'ui.hide':'ui.show')} onClick={()=>setVisible(!visible)}>{visible?<EyeOff size={19}/>:<Eye size={19}/>}</button>}/>
+ {error&&<p role="alert">{t('auth.invalidCredentials')}</p>}
+ <Button disabled={busy} type="submit">{t(busy?'common.loading':'auth.login')}<ArrowRight size={18}/></Button>
+ </form>
+ {demoAccounts.length>0&&<details className="ds-demo"><summary><Users size={18}/>{t('auth.demoAccounts')}<ChevronDown size={18}/></summary>
+ <p>{t('ui.hint')}</p><div>{demoAccounts.map(account=><button className="btn-demo" key={account.id} disabled={busy} onClick={()=>submit(account.email,account.password)}><strong>{account.name}</strong><small>{account.email}</small></button>)}</div></details>}
+ </div>
 }
-
 export default LoginPage

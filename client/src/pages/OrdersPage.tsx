@@ -1,0 +1,596 @@
+import { useEffect, useMemo, useState } from 'react'
+import { ArrowLeft, FileCheck2, FileX2, Printer, ShoppingBag } from 'lucide-react'
+import { useAuth } from '../contexts/AuthContext'
+import { useI18n } from '../contexts/I18nContext'
+import { api } from '../services/api'
+import { Button, DataTable } from '../components/ui/System'
+import {
+  OrderPaymentBadge,
+  OrderStatusBadge,
+  OrderTracker,
+  resolveOrderPaymentStatus,
+} from '../components/orders/OrderTracker'
+import { OrderPaymentPanel } from '../components/orders/OrderPaymentPanel'
+import { OrderTicket } from '../components/orders/OrderTicket'
+import { formatAmount } from '../../../shared/monetary'
+import type { Company, Currency, Customer, Order } from '../../../shared/types'
+
+const FLOW_STATUSES: Array<Order['status']> = ['pending', 'paid', 'shipped', 'delivered']
+const DELIVERY_FLOW_STATUSES: Array<Order['status']> = ['pending', 'shipped', 'delivered']
+
+type PaymentFilter = 'all' | 'unpaid' | 'partial' | 'overdue' | 'paid'
+type InvoiceFilter = 'all' | 'invoiced' | 'not_invoiced'
+type StatusFilter = 'all' | Order['status']
+
+function getOrderFinanceSnapshot(order: Order) {
+  const paidAmount =
+    typeof order.paidAmount === 'number'
+      ? order.paidAmount
+      : order.status === 'paid'
+        ? order.total
+        : 0
+  const remainingAmount = Math.max(0, order.total - paidAmount)
+  const paymentStatus = resolveOrderPaymentStatus(order)
+  const isOverdue = Boolean(
+    order.dueDate &&
+      paymentStatus !== 'paid' &&
+      order.status !== 'cancelled' &&
+      new Date(order.dueDate).getTime() < Date.now(),
+  )
+  return { paidAmount, remainingAmount, paymentStatus, isOverdue }
+}
+
+export default function OrdersPage() {
+  const { user, hasPermission } = useAuth()
+  const { t, language } = useI18n()
+  const [rows, setRows] = useState<Order[]>()
+  const [customers, setCustomers] = useState<Customer[]>([])
+  const [company, setCompany] = useState<
+    (Pick<Company, 'name' | 'legalName' | 'taxId' | 'address' | 'phone'> & {
+      currency?: Currency
+    }) | null
+  >(null)
+  const [selected, setSelected] = useState<Order | null>(null)
+  const [paymentCondition, setPaymentCondition] = useState<'cash' | 'credit'>('cash')
+  const [invoiceDueDate, setInvoiceDueDate] = useState('')
+  const [showCancelInvoice, setShowCancelInvoice] = useState(false)
+  const [cancelReason, setCancelReason] = useState('')
+  const [hasFinanceModule, setHasFinanceModule] = useState(false)
+  const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>('all')
+  const [invoiceFilter, setInvoiceFilter] = useState<InvoiceFilter>('all')
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  const canEdit = hasPermission('orders.edit')
+  const canCancel = hasPermission('orders.cancel')
+  const canViewFinance = hasFinanceModule && hasPermission('finance.view')
+  const canEditFinance = hasFinanceModule && hasPermission('finance.edit')
+
+  useEffect(() => {
+    Promise.all([
+      api.orders.list(),
+      hasPermission('customers.view')
+        ? api.customers.list().catch(() => [] as Customer[])
+        : Promise.resolve([]),
+      user?.companyId && (hasPermission('companies.view') || hasPermission('settings.view'))
+        ? api.companies.get(user.companyId).catch(() => null)
+        : Promise.resolve(null),
+      user?.companyId
+        ? api.companies.branding(user.companyId).catch(() => null)
+        : Promise.resolve(null),
+    ])
+      .then(([list, custList, comp, branding]) => {
+        list.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        setRows(list)
+        setCustomers(custList)
+        setHasFinanceModule(Boolean(branding?.modules?.includes('finance')))
+        if (comp) {
+          setCompany({
+            name: comp.name,
+            legalName: comp.legalName,
+            taxId: comp.taxId,
+            address: comp.address,
+            phone: comp.phone,
+            currency: comp.currency,
+          })
+        }
+      })
+      .catch(() => setFailed(true))
+  }, [user?.companyId, hasPermission])
+
+  const locale = language === 'es' ? 'es-PY' : 'pt-BR'
+  const formatDate = (iso: string) =>
+    new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso))
+
+  const summary = useMemo(() => {
+    const counts = { unpaid: 0, partial: 0, paid: 0, overdue: 0 }
+    let totalSales = 0
+    let totalReceived = 0
+    let totalPending = 0
+    let totalOverdue = 0
+    let currency: Currency = company?.currency ?? 'PYG'
+
+    for (const order of rows ?? []) {
+      currency = order.currency
+      if (order.status === 'cancelled') continue
+      const fin = getOrderFinanceSnapshot(order)
+      totalSales += order.total
+      totalReceived += fin.paidAmount
+      totalPending += fin.remainingAmount
+      if (fin.isOverdue) {
+        totalOverdue += fin.remainingAmount
+        counts.overdue += 1
+      }
+      counts[fin.paymentStatus] += 1
+    }
+
+    return { currency, totalSales, totalReceived, totalPending, totalOverdue, counts }
+  }, [rows, company?.currency])
+
+  const filteredRows = useMemo(() => {
+    if (!rows) return []
+    const customersById = new Map(customers.map((c) => [c.id, c.name]))
+    return rows
+      .filter((o) => {
+        const fin = getOrderFinanceSnapshot(o)
+        if (paymentFilter !== 'all') {
+          if (o.status === 'cancelled') return false
+          if (paymentFilter === 'overdue' && !fin.isOverdue) return false
+          if (paymentFilter !== 'overdue' && fin.paymentStatus !== paymentFilter) return false
+        }
+        if (invoiceFilter === 'invoiced' && !o.invoiced) return false
+        if (invoiceFilter === 'not_invoiced' && o.invoiced) return false
+        if (statusFilter !== 'all') {
+        if (statusFilter === 'pending') {
+          if (o.status !== 'pending' && o.status !== 'paid') return false
+        } else if (o.status !== statusFilter) {
+          return false
+        }
+      }
+        return true
+      })
+      .map((o) => ({
+        ...o,
+        customerName: customersById.get(o.customerId) ?? '',
+      }))
+  }, [rows, paymentFilter, invoiceFilter, statusFilter, customers])
+
+  async function updateStatus(order: Order, nextStatus: Order['status']) {
+    if (busy || order.status === nextStatus) return
+    setBusy(true)
+    setError(null)
+    try {
+      const updated = await api.orders.setStatus(order.id, nextStatus)
+      setRows((prev) => prev?.map((o) => (o.id === updated.id ? updated : o)))
+      setSelected(updated)
+    } catch {
+      setError(t('orders.loadError'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleInvoice(order: Order) {
+    const canReissue =
+      order.invoiceStatus === 'cancelled' || order.invoiceStatus === 'credited'
+    if (busy || (order.invoiced && !canReissue) || order.status === 'cancelled') return
+    setBusy(true)
+    setError(null)
+    try {
+      const dueDate =
+        paymentCondition === 'credit' && invoiceDueDate
+          ? new Date(`${invoiceDueDate}T23:59:59.000Z`).toISOString()
+          : undefined
+      const updated = await api.orders.invoice(order.id, { paymentCondition, dueDate })
+      setRows((prev) => prev?.map((o) => (o.id === updated.id ? updated : o)))
+      setSelected(updated)
+      setInvoiceDueDate('')
+    } catch {
+      setError(t('orders.loadError'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleCancelInvoice(e: React.FormEvent) {
+    e.preventDefault()
+    if (!selected || busy || cancelReason.trim().length < 5) return
+    setBusy(true)
+    setError(null)
+    try {
+      const updated = await api.orders.cancelInvoice(selected.id, {
+        reason: cancelReason.trim(),
+        mode: 'auto',
+      })
+      setRows((prev) => prev?.map((o) => (o.id === updated.id ? updated : o)))
+      setSelected(updated)
+      setShowCancelInvoice(false)
+      setCancelReason('')
+    } catch {
+      setError(t('orders.loadError'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (selected) {
+    const customer = customers.find((c) => c.id === selected.customerId)
+    const isInvoiceActive = Boolean(
+      selected.invoiced &&
+        selected.invoiceStatus !== 'cancelled' &&
+        selected.invoiceStatus !== 'credited',
+    )
+    const within48h = selected.invoicedAt
+      ? Date.now() - new Date(selected.invoicedAt).getTime() <= 48 * 3_600_000
+      : true
+
+    return (
+      <section className="dashboard-page">
+        <div className="ds-page-head">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <Button
+              className="quiet"
+              onClick={() => {
+                setSelected(null)
+                setShowCancelInvoice(false)
+              }}
+            >
+              <ArrowLeft size={16} />
+              {t('orders.backToList')}
+            </Button>
+            <h1 style={{ margin: 0 }}>#{selected.id.slice(0, 8).toUpperCase()}</h1>
+          </div>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            <Button className="secondary" onClick={() => window.print()}>
+              <Printer size={16} />
+              {t(selected.invoiced ? 'orders.printInvoice' : 'orders.printTicket')}
+            </Button>
+            {canCancel && isInvoiceActive && (
+              <Button
+                className="danger"
+                disabled={busy}
+                onClick={() => setShowCancelInvoice((v) => !v)}
+              >
+                <FileX2 size={16} />
+                {t(within48h ? 'orders.cancelInvoiceAction' : 'orders.issueCreditNoteAction')}
+              </Button>
+            )}
+            {canEdit && !isInvoiceActive && selected.status !== 'cancelled' && (
+              <>
+                <select
+                  aria-label={t('orders.paymentCondition')}
+                  value={paymentCondition}
+                  onChange={(e) => setPaymentCondition(e.target.value as 'cash' | 'credit')}
+                  style={{
+                    padding: '0.5rem 0.75rem',
+                    borderRadius: '10px',
+                    border: '1px solid var(--color-border)',
+                    background: 'var(--color-surface)',
+                    color: 'var(--color-text)',
+                    fontSize: 'var(--text-sm)',
+                    fontWeight: 600,
+                  }}
+                >
+                  <option value="cash">{t('orders.paymentCash')}</option>
+                  <option value="credit">{t('orders.paymentCredit')}</option>
+                </select>
+                {paymentCondition === 'credit' && (
+                  <input
+                    type="date"
+                    aria-label={t('finance.dueDate')}
+                    value={invoiceDueDate}
+                    onChange={(e) => setInvoiceDueDate(e.target.value)}
+                    style={{
+                      padding: '0.45rem 0.65rem',
+                      borderRadius: '10px',
+                      border: '1px solid var(--color-border)',
+                      background: 'var(--color-surface)',
+                      color: 'var(--color-text)',
+                      fontSize: 'var(--text-sm)',
+                    }}
+                  />
+                )}
+                <Button disabled={busy} onClick={() => void handleInvoice(selected)}>
+                  <FileCheck2 size={16} />
+                  {t(selected.invoiced ? 'orders.reissueInvoiceAction' : 'orders.invoiceAction')}
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className="ds-form" style={{ gap: '1rem' }}>
+          {showCancelInvoice && isInvoiceActive && (
+            <form
+              className="card ds-form no-print"
+              style={{ maxWidth: '780px', gap: '0.65rem', borderColor: '#fecaca' }}
+              onSubmit={(e) => void handleCancelInvoice(e)}
+            >
+              <strong style={{ color: '#b91c1c' }}>
+                {t(within48h ? 'orders.cancelInvoiceAction' : 'orders.issueCreditNoteAction')}
+              </strong>
+              <small style={{ color: 'var(--color-text-secondary)' }}>
+                {t(within48h ? 'orders.cancelInvoiceRule48h' : 'orders.cancelInvoiceRuleCreditNote')}
+              </small>
+              <div className="ds-field" style={{ margin: 0 }}>
+                <label htmlFor="cancel-inv-reason">{t('orders.cancelInvoiceReason')}</label>
+                <input
+                  id="cancel-inv-reason"
+                  type="text"
+                  required
+                  minLength={5}
+                  value={cancelReason}
+                  placeholder={t('orders.cancelInvoiceReasonPlaceholder')}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  disabled={busy}
+                />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+                <Button type="button" className="quiet" onClick={() => setShowCancelInvoice(false)}>
+                  {t('common.cancel')}
+                </Button>
+                <Button type="submit" className="danger" disabled={busy || cancelReason.trim().length < 5}>
+                  {t(within48h ? 'orders.cancelInvoiceAction' : 'orders.issueCreditNoteAction')}
+                </Button>
+              </div>
+            </form>
+          )}
+          <section className="card ds-form no-print" style={{ maxWidth: '780px' }}>
+            <h3 style={{ margin: 0 }}>{t('orders.timeline')}</h3>
+            <OrderTracker status={selected.status} paymentCondition={selected.paymentCondition} />
+            {canEdit && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                <small style={{ fontWeight: 650, color: 'var(--color-text-secondary)' }}>
+                  {t('orders.changeStatus')}
+                </small>
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  {(canViewFinance ? DELIVERY_FLOW_STATUSES : FLOW_STATUSES).map((st) => {
+                    const isActive =
+                      canViewFinance && st === 'pending'
+                        ? selected.status === 'pending' || selected.status === 'paid'
+                        : selected.status === st
+                    const labelKey =
+                      canViewFinance && st === 'pending'
+                        ? 'orders.delivery_preparing'
+                        : `orders.status_${st}`
+                    return (
+                      <Button
+                        key={st}
+                        className={isActive ? '' : 'secondary'}
+                        disabled={busy || isActive}
+                        onClick={() => void updateStatus(selected, st)}
+                      >
+                        {t(labelKey)}
+                      </Button>
+                    )
+                  })}
+                  {canCancel && !isInvoiceActive && selected.status !== 'cancelled' && selected.status !== 'delivered' && (
+                    <Button
+                      className="danger"
+                      disabled={busy}
+                      onClick={() => void updateStatus(selected, 'cancelled')}
+                    >
+                      {t('orders.status_cancelled')}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
+            {error && <p role="alert">{error}</p>}
+          </section>
+
+          {canViewFinance && (
+            <OrderPaymentPanel
+              order={selected}
+              canEdit={canEditFinance}
+              locale={locale}
+              onUpdated={(updated) => {
+                setRows((prev) => prev?.map((o) => (o.id === updated.id ? updated : o)))
+                setSelected(updated)
+              }}
+            />
+          )}
+
+          <OrderTicket
+            order={selected}
+            customer={customer}
+            company={company}
+            locale={locale}
+            formattedDate={formatDate(selected.createdAt)}
+          />
+        </div>
+      </section>
+    )
+  }
+
+  const paymentTabs: Array<{ key: PaymentFilter; label: string }> = [
+    { key: 'all', label: t('finance.filterAll') },
+    { key: 'unpaid', label: `${t('finance.status_unpaid')} (${summary.counts.unpaid})` },
+    { key: 'partial', label: `${t('finance.status_partial')} (${summary.counts.partial})` },
+    { key: 'overdue', label: `${t('finance.statusOverdue')} (${summary.counts.overdue})` },
+    { key: 'paid', label: `${t('finance.status_paid')} (${summary.counts.paid})` },
+  ]
+
+  return (
+    <section className="dashboard-page">
+      <div className="ds-page-head">
+        <h1>{t('orders.title')}</h1>
+      </div>
+
+      {failed ? (
+        <p role="alert">{t('orders.loadError')}</p>
+      ) : !rows ? (
+        <p className="ds-note">{t('common.loading')}</p>
+      ) : (
+        <>
+          {canViewFinance && (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
+                gap: '0.75rem',
+              }}
+            >
+              <div className="card" style={{ padding: '0.8rem 1rem' }}>
+                <small style={{ display: 'block', color: 'var(--color-text-secondary)', fontSize: 'var(--text-xs)', marginBottom: '0.25rem' }}>
+                  {t('finance.totalSales')}
+                </small>
+                <strong style={{ fontSize: '1.15rem' }}>
+                  {formatAmount(summary.totalSales, summary.currency, locale)}
+                </strong>
+              </div>
+              <div className="card" style={{ padding: '0.8rem 1rem' }}>
+                <small style={{ display: 'block', color: 'var(--color-text-secondary)', fontSize: 'var(--text-xs)', marginBottom: '0.25rem' }}>
+                  {t('finance.totalReceived')}
+                </small>
+                <strong style={{ fontSize: '1.15rem', color: 'var(--color-success, #15803d)' }}>
+                  {formatAmount(summary.totalReceived, summary.currency, locale)}
+                </strong>
+              </div>
+              <div className="card" style={{ padding: '0.8rem 1rem' }}>
+                <small style={{ display: 'block', color: 'var(--color-text-secondary)', fontSize: 'var(--text-xs)', marginBottom: '0.25rem' }}>
+                  {t('finance.totalPending')}
+                </small>
+                <strong style={{ fontSize: '1.15rem' }}>
+                  {formatAmount(summary.totalPending, summary.currency, locale)}
+                </strong>
+              </div>
+              <div className="card" style={{ padding: '0.8rem 1rem' }}>
+                <small style={{ display: 'block', color: 'var(--color-text-secondary)', fontSize: 'var(--text-xs)', marginBottom: '0.25rem' }}>
+                  {t('finance.totalOverdue')}
+                </small>
+                <strong style={{ fontSize: '1.15rem', color: summary.totalOverdue > 0 ? '#b91c1c' : undefined }}>
+                  {formatAmount(summary.totalOverdue, summary.currency, locale)}
+                </strong>
+              </div>
+            </div>
+          )}
+
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: '0.65rem',
+              flexWrap: 'wrap',
+            }}
+          >
+            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+              {paymentTabs.map((tab) => (
+                <Button
+                  key={tab.key}
+                  className={paymentFilter === tab.key ? '' : 'secondary'}
+                  style={{ padding: '0.42rem 0.78rem', fontSize: 'var(--text-sm)' }}
+                  onClick={() => setPaymentFilter(tab.key)}
+                >
+                  {tab.label}
+                </Button>
+              ))}
+            </div>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+              <select
+                aria-label={t('orders.invoiceNumber')}
+                value={invoiceFilter}
+                onChange={(e) => setInvoiceFilter(e.target.value as InvoiceFilter)}
+                style={{
+                  padding: '0.42rem 0.7rem',
+                  borderRadius: '10px',
+                  border: '1px solid var(--color-border)',
+                  background: 'var(--color-surface)',
+                  color: 'var(--color-text)',
+                  fontSize: 'var(--text-sm)',
+                }}
+              >
+                <option value="all">{t('orders.allInvoices')}</option>
+                <option value="invoiced">{t('orders.onlyInvoiced')}</option>
+                <option value="not_invoiced">{t('orders.onlyNotInvoiced')}</option>
+              </select>
+              <select
+                aria-label={t('orders.status')}
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+                style={{
+                  padding: '0.42rem 0.7rem',
+                  borderRadius: '10px',
+                  border: '1px solid var(--color-border)',
+                  background: 'var(--color-surface)',
+                  color: 'var(--color-text)',
+                  fontSize: 'var(--text-sm)',
+                }}
+              >
+                <option value="all">{t('orders.allStatuses')}</option>
+                {DELIVERY_FLOW_STATUSES.map((st) => (
+                  <option key={st} value={st}>
+                    {t(st === 'pending' ? 'orders.delivery_preparing' : `orders.status_${st}`)}
+                  </option>
+                ))}
+                <option value="cancelled">{t('orders.status_cancelled')}</option>
+              </select>
+            </div>
+          </div>
+
+          <DataTable
+            rows={filteredRows}
+            columns={[
+              [
+                'orders.channel',
+                (o) => (
+                  <strong className="ds-name" style={{ whiteSpace: 'nowrap' }}>
+                    <ShoppingBag size={16} />
+                    #{o.id.slice(0, 8).toUpperCase()}
+                  </strong>
+                ),
+              ],
+              ['customers.name', (o) => o.customerName || '—'],
+              [
+                'orders.total',
+                (o) => {
+                  const fin = getOrderFinanceSnapshot(o)
+                  return (
+                    <div style={{ whiteSpace: 'nowrap' }}>
+                      <strong>{formatAmount(o.total, o.currency, locale)}</strong>
+                      {canViewFinance && fin.paidAmount > 0 && fin.remainingAmount > 0 && (
+                        <small style={{ display: 'block', color: 'var(--color-text-secondary)' }}>
+                          {t('finance.remainingAmount')}: {formatAmount(fin.remainingAmount, o.currency, locale)}
+                        </small>
+                      )}
+                    </div>
+                  )
+                },
+              ],
+              ['orders.status', (o) => <OrderStatusBadge status={o.status} />],
+              [
+                'finance.paymentStatus',
+                (o) => {
+                  const fin = getOrderFinanceSnapshot(o)
+                  return <OrderPaymentBadge paymentStatus={fin.paymentStatus} isOverdue={fin.isOverdue} />
+                },
+              ],
+              [
+                'orders.invoiceNumber',
+                (o) => (
+                  <span className={`ds-badge ${o.invoiced ? 'active' : 'pending'}`} style={{ whiteSpace: 'nowrap' }}>
+                    {o.invoiced
+                      ? `${o.invoiceNumber || t('orders.invoiced')} · ${
+                          o.paymentCondition === 'credit'
+                            ? t('orders.paymentCredit')
+                            : t('orders.paymentCash')
+                        }`
+                      : t('orders.notInvoiced')}
+                  </span>
+                ),
+              ],
+              [
+                'orders.date',
+                (o) => <span style={{ whiteSpace: 'nowrap' }}>{formatDate(o.createdAt)}</span>,
+              ],
+            ]}
+            onView={(o) => setSelected(o)}
+          />
+        </>
+      )}
+    </section>
+  )
+}

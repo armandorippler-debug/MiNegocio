@@ -1,0 +1,855 @@
+import { useEffect, useState } from 'react'
+import { CalendarClock, CheckCircle2, Plus, RotateCcw, Trash2, Wallet } from 'lucide-react'
+import { useI18n } from '../../contexts/I18nContext'
+import { api } from '../../services/api'
+import { Button } from '../ui/System'
+import { MoneyInput } from '../ui/MoneyInput'
+import { OrderPaymentBadge, resolveOrderPaymentStatus } from './OrderTracker'
+import { formatAmount } from '../../../../shared/monetary'
+import type { Order, OrderPaymentMethod } from '../../../../shared/types'
+
+const PAYMENT_METHODS: OrderPaymentMethod[] = ['cash', 'transfer', 'pix', 'card', 'other']
+
+const COMPACT_BTN_STYLE = {
+  padding: '0.36rem 0.72rem',
+  fontSize: 'var(--text-xs)',
+  minHeight: '34px',
+}
+
+type DraftInstallment = { amountMinor: number; dueDate: string }
+
+function buildAutoDrafts(
+  remainingMinor: number,
+  count: number,
+  firstDateStr: string,
+  intervalDays: number,
+): DraftInstallment[] {
+  const safeCount = Math.max(1, Math.min(24, count))
+  const baseMinor = Math.floor(remainingMinor / safeCount)
+  const remainder = remainingMinor - baseMinor * safeCount
+  const startMs = new Date(`${firstDateStr}T12:00:00.000Z`).getTime()
+  return Array.from({ length: safeCount }, (_, idx) => {
+    const minor = idx === safeCount - 1 ? baseMinor + remainder : baseMinor
+    const dueIso = new Date(startMs + idx * intervalDays * 86_400_000).toISOString().slice(0, 10)
+    return {
+      amountMinor: minor,
+      dueDate: dueIso,
+    }
+  })
+}
+
+export function OrderPaymentPanel({
+  order,
+  canEdit,
+  locale,
+  onUpdated,
+}: {
+  order: Order
+  canEdit: boolean
+  locale: string
+  onUpdated: (updated: Order) => void
+}) {
+  const { t } = useI18n()
+  const paidAmount =
+    typeof order.paidAmount === 'number'
+      ? order.paidAmount
+      : order.status === 'paid'
+        ? order.total
+        : 0
+  const remainingAmount = Math.max(0, order.total - paidAmount)
+  const paymentStatus = resolveOrderPaymentStatus(order)
+  const isOverdue = Boolean(
+    order.dueDate &&
+      paymentStatus !== 'paid' &&
+      order.status !== 'cancelled' &&
+      new Date(order.dueDate).getTime() < Date.now(),
+  )
+
+  const [amountMinor, setAmountMinor] = useState<number | null>(null)
+  const [method, setMethod] = useState<OrderPaymentMethod>('cash')
+  const [note, setNote] = useState('')
+  const [dueDateInput, setDueDateInput] = useState('')
+  const [instMode, setInstMode] = useState<'auto' | 'custom'>('auto')
+  const [instCount, setInstCount] = useState('2')
+  const [instInterval, setInstInterval] = useState('30')
+  const [instFirstDate, setInstFirstDate] = useState('')
+  const [drafts, setDrafts] = useState<DraftInstallment[]>([])
+  const [showSchedule, setShowSchedule] = useState(false)
+  const [confirmCashSwitch, setConfirmCashSwitch] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const isCredit = order.paymentCondition === 'credit'
+  const isInvoiceActive = Boolean(
+    order.invoiced &&
+      order.invoiceStatus !== 'cancelled' &&
+      order.invoiceStatus !== 'credited',
+  )
+
+  useEffect(() => {
+    const defaultFirst = order.dueDate
+      ? order.dueDate.slice(0, 10)
+      : new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10)
+    setAmountMinor(remainingAmount > 0 ? remainingAmount : null)
+    setNote('')
+    setError(null)
+    setConfirmCashSwitch(false)
+    if (order.paymentCondition !== 'credit') setShowSchedule(false)
+    setDueDateInput(order.dueDate ? order.dueDate.slice(0, 10) : '')
+    setInstFirstDate(defaultFirst)
+    if (remainingAmount > 0) {
+      setDrafts(buildAutoDrafts(remainingAmount, 2, defaultFirst, 30))
+    } else {
+      setDrafts([])
+    }
+  }, [order.id, order.total, paidAmount, order.dueDate, order.currency, remainingAmount])
+
+  function applyAutoToDrafts() {
+    const count = Number(instCount) || 2
+    const interval = Number(instInterval) || 30
+    if (!instFirstDate) return
+    setDrafts(buildAutoDrafts(remainingAmount, count, instFirstDate, interval))
+  }
+
+  async function recordPayment(minorAmount: number) {
+    if (busy || minorAmount <= 0 || minorAmount > remainingAmount) {
+      setError(t('finance.invalidAmount'))
+      return
+    }
+    setBusy(true)
+    setError(null)
+    try {
+      const updated = await api.finance.recordPayment(order.id, {
+        amount: minorAmount,
+        method,
+        ...(note.trim() ? { note: note.trim() } : {}),
+      })
+      onUpdated(updated)
+    } catch {
+      setError(t('finance.saveError'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleFormSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!amountMinor || amountMinor <= 0) {
+      setError(t('finance.invalidAmount'))
+      return
+    }
+    await recordPayment(amountMinor)
+  }
+
+  async function handleRemovePayment(paymentId: string) {
+    if (busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      const updated = await api.finance.removePayment(order.id, paymentId)
+      onUpdated(updated)
+    } catch {
+      setError(t('finance.saveError'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleRevertAllPayments() {
+    if (busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      const updated = await api.finance.revertPayment(order.id)
+      onUpdated(updated)
+    } catch {
+      setError(t('finance.saveError'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleSaveInstallments(e: React.FormEvent) {
+    e.preventDefault()
+    if (busy) return
+    const items = drafts
+      .map((d) => ({
+        amount: d.amountMinor,
+        dueDate: d.dueDate ? new Date(`${d.dueDate}T23:59:59.000Z`).toISOString() : '',
+      }))
+      .filter((it) => Number.isFinite(it.amount) && it.amount > 0 && it.dueDate)
+    const sum = items.reduce((s, it) => s + it.amount, 0)
+    if (!items.length || sum > remainingAmount) {
+      setError(t('finance.invalidAmount'))
+      return
+    }
+    setBusy(true)
+    setError(null)
+    try {
+      const updated = await api.finance.scheduleInstallments(order.id, { items })
+      onUpdated(updated)
+      setShowSchedule(false)
+    } catch {
+      setError(t('finance.saveError'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleUpdateInstallmentDate(installmentId: string, nextDate: string) {
+    if (!canEdit || busy || !nextDate) return
+    setBusy(true)
+    setError(null)
+    try {
+      const updated = await api.finance.updateInstallment(order.id, installmentId, {
+        dueDate: new Date(`${nextDate}T23:59:59.000Z`).toISOString(),
+      })
+      onUpdated(updated)
+    } catch {
+      setError(t('finance.saveError'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handlePayInstallment(installmentId: string) {
+    if (busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      const updated = await api.finance.payInstallment(order.id, installmentId, { method })
+      onUpdated(updated)
+    } catch {
+      setError(t('finance.saveError'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleClearInstallments() {
+    if (busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      const updated = await api.finance.clearInstallments(order.id)
+      onUpdated(updated)
+    } catch {
+      setError(t('finance.saveError'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleSaveDueDate(nextDate: string) {
+    setDueDateInput(nextDate)
+    if (!canEdit || busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      const iso = nextDate ? new Date(`${nextDate}T23:59:59.000Z`).toISOString() : null
+      const updated = await api.finance.setDueDate(order.id, { dueDate: iso })
+      onUpdated(updated)
+    } catch {
+      setError(t('finance.saveError'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function applyConditionChange(nextCondition: 'cash' | 'credit') {
+    if (!canEdit || busy || (order.paymentCondition ?? 'cash') === nextCondition) return
+    setBusy(true)
+    setError(null)
+    try {
+      const updated = await api.finance.setDueDate(order.id, {
+        dueDate: order.dueDate ?? null,
+        paymentCondition: nextCondition,
+      })
+      setConfirmCashSwitch(false)
+      if (nextCondition === 'cash') setShowSchedule(false)
+      onUpdated(updated)
+    } catch {
+      setError(t('finance.saveError'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function handleConditionSelect(nextCondition: 'cash' | 'credit') {
+    if (
+      nextCondition === 'cash' &&
+      isCredit &&
+      (order.installments?.length ?? 0) > 0
+    ) {
+      setConfirmCashSwitch(true)
+      return
+    }
+    void applyConditionChange(nextCondition)
+  }
+
+  return (
+    <section className="card ds-form no-print" style={{ maxWidth: '780px', gap: '0.85rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+        <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+          <Wallet size={18} />
+          {t('finance.orderControlTitle')}
+        </h3>
+        <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          {canEdit && order.status !== 'cancelled' && !isInvoiceActive ? (
+            <select
+              aria-label={t('finance.paymentCondition')}
+              value={order.paymentCondition ?? 'cash'}
+              disabled={busy}
+              onChange={(e) => handleConditionSelect(e.target.value as 'cash' | 'credit')}
+              style={{
+                padding: '0.3rem 0.6rem',
+                borderRadius: '999px',
+                border: '1px solid var(--color-border)',
+                background: 'var(--color-surface)',
+                color: 'var(--color-text)',
+                fontSize: 'var(--text-xs)',
+                fontWeight: 650,
+              }}
+            >
+              <option value="cash">{t('orders.paymentCash')}</option>
+              <option value="credit">{t('orders.paymentCredit')}</option>
+            </select>
+          ) : (
+            <span
+              className="ds-badge"
+              title={isInvoiceActive ? t('finance.conditionLockedByInvoice') : undefined}
+            >
+              {isCredit ? t('orders.paymentCredit') : t('orders.paymentCash')}
+            </span>
+          )}
+          <OrderPaymentBadge paymentStatus={paymentStatus} isOverdue={isOverdue} />
+          {canEdit && paymentStatus !== 'unpaid' && order.status !== 'cancelled' && (
+            <Button
+              type="button"
+              className="secondary"
+              disabled={busy}
+              style={{ padding: '0.28rem 0.6rem', fontSize: 'var(--text-xs)', minHeight: '28px' }}
+              onClick={() => void handleRevertAllPayments()}
+            >
+              <RotateCcw size={13} />
+              {t('finance.revertPayment')}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {confirmCashSwitch && (
+        <div
+          role="alert"
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '0.75rem',
+            flexWrap: 'wrap',
+            padding: '0.65rem 0.85rem',
+            borderRadius: '10px',
+            background: '#fffbeb',
+            border: '1px solid #fde68a',
+            fontSize: 'var(--text-sm)',
+          }}
+        >
+          <span style={{ color: '#92400e', flex: '1 1 260px' }}>
+            {t('finance.switchCashWarning').replace(
+              '{{count}}',
+              String(order.installments?.length ?? 0),
+            )}
+          </span>
+          <div style={{ display: 'flex', gap: '0.4rem' }}>
+            <Button
+              type="button"
+              className="secondary"
+              style={COMPACT_BTN_STYLE}
+              disabled={busy}
+              onClick={() => setConfirmCashSwitch(false)}
+            >
+              {t('finance.keepCredit')}
+            </Button>
+            <Button
+              type="button"
+              style={COMPACT_BTN_STYLE}
+              disabled={busy}
+              onClick={() => void applyConditionChange('cash')}
+            >
+              {t('finance.confirmSwitchCash')}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+          gap: '0.75rem',
+        }}
+      >
+        <div className="card" style={{ padding: '0.7rem 0.85rem' }}>
+          <small style={{ color: 'var(--color-text-secondary)' }}>{t('orders.total')}</small>
+          <strong style={{ display: 'block', marginTop: '0.2rem' }}>
+            {formatAmount(order.total, order.currency, locale)}
+          </strong>
+        </div>
+        <div className="card" style={{ padding: '0.7rem 0.85rem' }}>
+          <small style={{ color: 'var(--color-text-secondary)' }}>{t('finance.paidAmount')}</small>
+          <strong style={{ display: 'block', marginTop: '0.2rem', color: 'var(--color-success, #15803d)' }}>
+            {formatAmount(paidAmount, order.currency, locale)}
+          </strong>
+        </div>
+        <div className="card" style={{ padding: '0.7rem 0.85rem' }}>
+          <small style={{ color: 'var(--color-text-secondary)' }}>{t('finance.remainingAmount')}</small>
+          <strong style={{ display: 'block', marginTop: '0.2rem' }}>
+            {formatAmount(remainingAmount, order.currency, locale)}
+          </strong>
+        </div>
+        <div className="card" style={{ padding: '0.7rem 0.85rem' }}>
+          <label
+            htmlFor={`due-${order.id}`}
+            style={{ display: 'block', fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}
+          >
+            {t('finance.dueDate')}
+          </label>
+          {canEdit && isCredit && order.status !== 'cancelled' ? (
+            <input
+              id={`due-${order.id}`}
+              type="date"
+              value={dueDateInput}
+              disabled={busy}
+              onChange={(e) => void handleSaveDueDate(e.target.value)}
+              style={{
+                marginTop: '0.2rem',
+                width: '100%',
+                border: '1px solid var(--color-border)',
+                borderRadius: '8px',
+                padding: '0.22rem 0.45rem',
+                fontSize: 'var(--text-sm)',
+                background: 'var(--color-surface)',
+                color: 'var(--color-text)',
+              }}
+            />
+          ) : (
+            <strong style={{ display: 'block', marginTop: '0.2rem' }}>
+              {isCredit && order.dueDate
+                ? new Intl.DateTimeFormat(locale, { dateStyle: 'short' }).format(new Date(order.dueDate))
+                : '—'}
+            </strong>
+          )}
+        </div>
+      </div>
+
+      {canEdit && remainingAmount > 0 && order.status !== 'cancelled' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', paddingTop: '0.45rem', borderTop: '1px solid var(--color-border)' }}>
+          <form onSubmit={(e) => void handleFormSubmit(e)} style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+                gap: '0.6rem',
+              }}
+            >
+              <div className="ds-field" style={{ margin: 0 }}>
+                <label htmlFor={`pay-amount-${order.id}`}>{t('finance.amountToPay')}</label>
+                <MoneyInput
+                  id={`pay-amount-${order.id}`}
+                  currency={order.currency}
+                  valueMinor={amountMinor}
+                  onChangeMinor={setAmountMinor}
+                  allowEmpty
+                  disabled={busy}
+                />
+              </div>
+              <div className="ds-field" style={{ margin: 0 }}>
+                <label htmlFor={`pay-method-${order.id}`}>{t('finance.method')}</label>
+                <select
+                  id={`pay-method-${order.id}`}
+                  value={method}
+                  onChange={(e) => setMethod(e.target.value as OrderPaymentMethod)}
+                  disabled={busy}
+                >
+                  {PAYMENT_METHODS.map((m) => (
+                    <option key={m} value={m}>
+                      {t(`finance.method_${m}`)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="ds-field" style={{ margin: 0 }}>
+                <label htmlFor={`pay-note-${order.id}`}>{t('finance.note')}</label>
+                <input
+                  id={`pay-note-${order.id}`}
+                  type="text"
+                  value={note}
+                  placeholder={t('finance.notePlaceholder')}
+                  onChange={(e) => setNote(e.target.value)}
+                  disabled={busy}
+                />
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                <Button type="submit" disabled={busy} style={COMPACT_BTN_STYLE}>
+                  {t('finance.recordPayment')}
+                </Button>
+                <Button
+                  type="button"
+                  className="secondary"
+                  disabled={busy}
+                  style={COMPACT_BTN_STYLE}
+                  onClick={() => void recordPayment(remainingAmount)}
+                >
+                  <CheckCircle2 size={14} />
+                  {t('finance.payFull')}
+                </Button>
+              </div>
+              {isCredit && (
+                <Button
+                  type="button"
+                  className="quiet"
+                  disabled={busy}
+                  style={COMPACT_BTN_STYLE}
+                  onClick={() => setShowSchedule((s) => !s)}
+                >
+                  <CalendarClock size={14} />
+                  {t('finance.scheduleInstallments')}
+                </Button>
+              )}
+            </div>
+          </form>
+
+          {isCredit && showSchedule && (
+            <form
+              onSubmit={(e) => void handleSaveInstallments(e)}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.65rem',
+                padding: '0.75rem',
+                borderRadius: '12px',
+                border: '1px dashed var(--color-border)',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', gap: '0.35rem' }}>
+                  <Button
+                    type="button"
+                    className={instMode === 'auto' ? '' : 'secondary'}
+                    style={COMPACT_BTN_STYLE}
+                    onClick={() => setInstMode('auto')}
+                  >
+                    {t('finance.modeAuto')}
+                  </Button>
+                  <Button
+                    type="button"
+                    className={instMode === 'custom' ? '' : 'secondary'}
+                    style={COMPACT_BTN_STYLE}
+                    onClick={() => setInstMode('custom')}
+                  >
+                    {t('finance.modeCustom')}
+                  </Button>
+                </div>
+                <Button
+                  type="button"
+                  className="quiet"
+                  style={COMPACT_BTN_STYLE}
+                  disabled={busy || drafts.length >= 24}
+                  onClick={() =>
+                    setDrafts((prev) => [
+                      ...prev,
+                      {
+                        amountMinor: 0,
+                        dueDate:
+                          prev[prev.length - 1]?.dueDate ??
+                          instFirstDate ??
+                          new Date().toISOString().slice(0, 10),
+                      },
+                    ])
+                  }
+                >
+                  <Plus size={14} />
+                  {t('finance.addInstallment')}
+                </Button>
+              </div>
+
+              {instMode === 'auto' && (
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
+                    gap: '0.55rem',
+                    alignItems: 'end',
+                  }}
+                >
+                  <div className="ds-field" style={{ margin: 0 }}>
+                    <label htmlFor={`inst-count-${order.id}`}>{t('finance.installmentsCount')}</label>
+                    <input
+                      id={`inst-count-${order.id}`}
+                      type="number"
+                      min="1"
+                      max="24"
+                      value={instCount}
+                      onChange={(e) => setInstCount(e.target.value)}
+                      disabled={busy}
+                    />
+                  </div>
+                  <div className="ds-field" style={{ margin: 0 }}>
+                    <label htmlFor={`inst-first-${order.id}`}>{t('finance.firstDueDate')}</label>
+                    <input
+                      id={`inst-first-${order.id}`}
+                      type="date"
+                      value={instFirstDate}
+                      onChange={(e) => setInstFirstDate(e.target.value)}
+                      disabled={busy}
+                    />
+                  </div>
+                  <div className="ds-field" style={{ margin: 0 }}>
+                    <label htmlFor={`inst-interval-${order.id}`}>{t('finance.intervalDays')}</label>
+                    <input
+                      id={`inst-interval-${order.id}`}
+                      type="number"
+                      min="1"
+                      max="365"
+                      value={instInterval}
+                      onChange={(e) => setInstInterval(e.target.value)}
+                      disabled={busy}
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    className="secondary"
+                    style={COMPACT_BTN_STYLE}
+                    disabled={busy}
+                    onClick={applyAutoToDrafts}
+                  >
+                    {t('finance.calculateInstallments')}
+                  </Button>
+                </div>
+              )}
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                {drafts.map((d, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'auto 1fr 1fr auto',
+                      gap: '0.5rem',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <small style={{ fontWeight: 700, minWidth: '28px' }}>
+                      {idx + 1}/{drafts.length}
+                    </small>
+                    <MoneyInput
+                      currency={order.currency}
+                      valueMinor={d.amountMinor}
+                      onChangeMinor={(minor) =>
+                        setDrafts((prev) =>
+                          prev.map((row, i) => (i === idx ? { ...row, amountMinor: minor ?? 0 } : row)),
+                        )
+                      }
+                      style={{
+                        padding: '0.35rem 0.55rem',
+                        borderRadius: '8px',
+                        border: '1px solid var(--color-border)',
+                        fontSize: 'var(--text-sm)',
+                      }}
+                    />
+                    <input
+                      type="date"
+                      value={d.dueDate}
+                      onChange={(e) =>
+                        setDrafts((prev) =>
+                          prev.map((row, i) => (i === idx ? { ...row, dueDate: e.target.value } : row)),
+                        )
+                      }
+                      style={{
+                        padding: '0.35rem 0.55rem',
+                        borderRadius: '8px',
+                        border: '1px solid var(--color-border)',
+                        fontSize: 'var(--text-sm)',
+                      }}
+                    />
+                    {drafts.length > 1 && (
+                      <button
+                        type="button"
+                        className="ds-icon"
+                        aria-label={t('common.delete')}
+                        onClick={() => setDrafts((prev) => prev.filter((_, i) => i !== idx))}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.45rem' }}>
+                <Button
+                  type="button"
+                  className="quiet"
+                  style={COMPACT_BTN_STYLE}
+                  onClick={() => setShowSchedule(false)}
+                >
+                  {t('common.cancel')}
+                </Button>
+                <Button type="submit" disabled={busy} style={COMPACT_BTN_STYLE}>
+                  {t('finance.generateInstallments')}
+                </Button>
+              </div>
+            </form>
+          )}
+        </div>
+      )}
+
+      {isCredit && (order.installments?.length ?? 0) > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', paddingTop: '0.35rem', borderTop: '1px solid var(--color-border)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <small style={{ fontWeight: 650, color: 'var(--color-text-secondary)' }}>
+              {t('finance.scheduledInstallments')}
+            </small>
+            {canEdit && order.status !== 'cancelled' && (
+              <Button
+                type="button"
+                className="quiet"
+                disabled={busy}
+                style={{ padding: '0.2rem 0.5rem', fontSize: 'var(--text-xs)', minHeight: '26px' }}
+                onClick={() => void handleClearInstallments()}
+              >
+                {t('finance.clearInstallments')}
+              </Button>
+            )}
+          </div>
+          {order.installments!.map((inst) => {
+            const instOverdue =
+              inst.status === 'pending' && new Date(inst.dueDate).getTime() < Date.now()
+            return (
+              <div
+                key={inst.id}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  flexWrap: 'wrap',
+                  padding: '0.45rem 0.65rem',
+                  borderRadius: '10px',
+                  border: '1px solid var(--color-border)',
+                  fontSize: 'var(--text-sm)',
+                }}
+              >
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+                  <strong>
+                    {inst.number}/{order.installments!.length}
+                  </strong>
+                  <strong>{formatAmount(inst.amount, order.currency, locale)}</strong>
+                  {canEdit && inst.status === 'pending' && order.status !== 'cancelled' ? (
+                    <input
+                      type="date"
+                      aria-label={`${t('finance.dueDate')} ${inst.number}`}
+                      value={inst.dueDate.slice(0, 10)}
+                      disabled={busy}
+                      onChange={(e) => void handleUpdateInstallmentDate(inst.id, e.target.value)}
+                      style={{
+                        padding: '0.18rem 0.4rem',
+                        borderRadius: '6px',
+                        border: '1px solid var(--color-border)',
+                        fontSize: 'var(--text-xs)',
+                        background: 'var(--color-surface)',
+                        color: 'var(--color-text)',
+                      }}
+                    />
+                  ) : (
+                    <small style={{ color: 'var(--color-text-secondary)' }}>
+                      {t('finance.dueDate')}:{' '}
+                      {new Intl.DateTimeFormat(locale, { dateStyle: 'short' }).format(
+                        new Date(inst.dueDate),
+                      )}
+                    </small>
+                  )}
+                  <span
+                    className={`ds-badge ${
+                      inst.status === 'paid' ? 'active' : instOverdue ? 'suspended' : 'pending'
+                    }`}
+                    style={{ whiteSpace: 'nowrap' }}
+                  >
+                    {t(
+                      inst.status === 'paid'
+                        ? 'finance.status_paid'
+                        : instOverdue
+                          ? 'finance.statusOverdue'
+                          : 'finance.status_unpaid',
+                    )}
+                  </span>
+                </div>
+                {canEdit && inst.status === 'pending' && order.status !== 'cancelled' && (
+                  <Button
+                    type="button"
+                    disabled={busy}
+                    style={{ padding: '0.25rem 0.6rem', fontSize: 'var(--text-xs)', minHeight: '28px' }}
+                    onClick={() => void handlePayInstallment(inst.id)}
+                  >
+                    {t('finance.collectInstallment')}
+                  </Button>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      {error && <p role="alert" style={{ margin: 0 }}>{error}</p>}
+
+      {(order.payments?.length ?? 0) > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', paddingTop: '0.35rem', borderTop: '1px solid var(--color-border)' }}>
+          <small style={{ fontWeight: 650, color: 'var(--color-text-secondary)' }}>
+            {t('finance.paymentHistory')}
+          </small>
+          {order.payments!.map((p) => (
+            <div
+              key={p.id}
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '0.5rem',
+                padding: '0.45rem 0.65rem',
+                borderRadius: '10px',
+                border: '1px solid var(--color-border)',
+                fontSize: 'var(--text-sm)',
+              }}
+            >
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center' }}>
+                <strong>{formatAmount(p.amount, order.currency, locale)}</strong>
+                <span className="ds-badge">{t(`finance.method_${p.method}`)}</span>
+                <small style={{ color: 'var(--color-text-secondary)' }}>
+                  {new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(
+                    new Date(p.recordedAt),
+                  )}
+                </small>
+                {p.note && <small style={{ color: 'var(--color-text-secondary)' }}>· {p.note}</small>}
+              </div>
+              {canEdit && order.status !== 'cancelled' && (
+                <Button
+                  type="button"
+                  className="quiet"
+                  disabled={busy}
+                  style={{ padding: '0.25rem 0.55rem', fontSize: 'var(--text-xs)', minHeight: '28px' }}
+                  onClick={() => void handleRemovePayment(p.id)}
+                >
+                  <Trash2 size={14} />
+                  {t('finance.removePayment')}
+                </Button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}

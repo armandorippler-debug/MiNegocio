@@ -6,6 +6,7 @@ interface Auth {
   user: User | null
   loading: boolean
   login: (email: string, password: string) => Promise<User>
+  applySession: (token: string, user: User) => void
   logout: () => Promise<void>
   hasPermission: (permission: Permission) => boolean
 }
@@ -69,6 +70,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(result.user)
     return result.user
   }
+  function applySession(token: string, nextUser: User) {
+    sessionStorage.setItem(key, token)
+    setUser(nextUser)
+  }
   async function logout() {
     const pending = api.logout()
     clear()
@@ -76,7 +81,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, logout, hasPermission: (p) => user?.permissions.includes(p) ?? false }}
+      value={{
+        user,
+        loading,
+        login,
+        applySession,
+        logout,
+        hasPermission: (p) => user?.permissions.includes(p) ?? false,
+      }}
     >
       {children}
     </AuthContext.Provider>

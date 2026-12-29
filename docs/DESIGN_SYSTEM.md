@@ -1,81 +1,90 @@
 # Design System — MiNegocio
 
-## Princípios
+## Princípios e Referência Visual
 
-Moderno, profissional, minimalista e responsivo. Funciona em computadores, tablets e celulares. Temas claro e escuro.
+Moderno, profissional, minimalista e responsivo. Funciona em computadores, tablets e celulares, com temas claro e escuro.
 
-## Tokens de design
+A **Landing Page** (`client/src/pages/LandingPage.tsx` e `client/src/pages/landing.css`) é a identidade visual oficial do produto. Todo o Design System da aplicação (`client/src/index.css` e `client/src/system.css`) deriva diretamente dela:
+
+- **Azul primário:** `#244fe1` (hover `#1539b7`)
+- **Texto principal (Navy):** `#101f42`
+- **Texto secundário (Muted):** `#50607c`
+- **Superfície sutil:** `#f5f8ff`
+- **Bordas suaves:** `#e0e7f3` e `#cad5ec`
+- **Foco acessível:** `#ea8c15` (`outline: 3px solid var(--color-focus)`)
+- **Tipografia:** `Inter, system-ui, sans-serif`, com títulos usando `letter-spacing` negativo (`-0.04em` a `-0.05em`)
+- **Raios:** `0.625rem` (`10px`) para inputs/botões secundários/links de menu e `0.75rem` (`12px`) a `1rem` (`16px`) para botões primários e cartões
+
+## Tokens de design (`client/src/index.css`)
 
 ### Cores (variáveis CSS)
 
 ```css
 :root {
-  --color-primary: #2563eb;
-  --color-primary-hover: #1d4ed8;
-  --color-secondary: #64748b;
-  --color-success: #16a34a;
-  --color-warning: #ca8a04;
+  --color-primary: #244fe1;
+  --color-primary-hover: #1539b7;
+  --color-primary-soft: #e8efff;
+  --color-secondary: #50607c;
+  --color-success: #087862;
+  --color-success-soft: #d9f5ee;
+  --color-warning: #b45309;
+  --color-warning-soft: #fef3c7;
   --color-error: #dc2626;
+  --color-error-soft: #fee2e2;
+  --color-focus: #ea8c15;
+
   --color-bg: #ffffff;
-  --color-bg-secondary: #f8fafc;
-  --color-text: #0f172a;
-  --color-text-secondary: #64748b;
-  --color-border: #e2e8f0;
-  --color-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --color-bg-secondary: #f5f8ff;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f5f8ff;
+  --color-text: #101f42;
+  --color-text-secondary: #50607c;
+  --color-border: #e0e7f3;
+  --color-border-strong: #cad5ec;
 }
 
 [data-theme="dark"] {
-  --color-bg: #0f172a;
-  --color-bg-secondary: #1e293b;
+  color-scheme: dark;
+  --color-primary: #94b5ff;
+  --color-primary-hover: #aec8ff;
+  --color-primary-soft: rgb(148 181 255 / 0.14);
+  --color-bg: #0b1220;
+  --color-bg-secondary: #111b2e;
+  --color-surface: #152138;
+  --color-surface-subtle: #1a2842;
   --color-text: #f8fafc;
   --color-text-secondary: #94a3b8;
-  --color-border: #334155;
+  --color-border: #263552;
+  --color-border-strong: #35496e;
 }
 ```
 
-### Espaçamentos
+### Espaçamentos e Raios
 
-`--space-1: 0.25rem`, `--space-2: 0.5rem`, `--space-3: 0.75rem`, `--space-4: 1rem`, `--space-6: 1.5rem`, `--space-8: 2rem`.
+- Espaçamentos: `--space-1` (`0.25rem`) até `--space-8` (`2rem`).
+- Raios: `--radius-sm` (`0.375rem`), `--radius-md` (`0.625rem`), `--radius-lg` (`0.75rem`), `--radius-xl` (`1rem`), `--radius-full` (`9999px`).
 
-### Tipografia
+## Componentes reutilizáveis (`client/src/components/ui/System.tsx`)
 
-Família: sistema (Inter, system-ui, sans-serif). Tamanhos de `--text-xs` a `--text-6xl`.
+- `Brand` — Logotipo oficial (ícone em caixa arredondada azul + nome da plataforma)
+- `Preferences` — Seletor de idioma (`es` / `pt-BR`) e alternador de tema (`light` / `dark`)
+- `Button` — Botão base (`ds-btn`) com variantes `quiet` / `secondary` e `danger`
+- `Field` — Campo de formulário acessível com rótulo e slot de ação lateral (ex.: mostrar/ocultar senha)
+- `Metric` — Cartão de indicador numérico para dashboards
+- `Badge` — Indicador de status (`active`, `suspended`, `inactive`, `cancelled`, `pending`, `trial`)
+- `DataTable` — Tabela responsiva com busca integrada, estado vazio e modal `<dialog>` de detalhes
 
-### Bordas e raios
+## Estruturas compartilhadas
 
-`--radius-sm: 0.25rem`, `--radius-md: 0.375rem`, `--radius-lg: 0.5rem`, `--radius-full: 9999px`.
+- **Autenticação (`client/src/layouts/AuthLayout.tsx` + `LoginPage.tsx`):** cabeçalho com `Brand` e `Preferences`, grade em duas colunas no desktop com `ShopIllustration` e formulário em cartão centralizado no mobile, incluindo contas de demonstração apenas em `DEV`.
+- **Painel Administrativo (`client/src/layouts/AdminLayout.tsx` + `navigation.ts`):** sidebar retrátil (`compact`) no desktop, drawer `<dialog>` no mobile, busca rápida de navegação, cabeçalho fixo com `Preferences` e perfil do usuário, além de breadcrumb dinâmico.
 
-## Componentes base
+## Personalização White Label (Fase 03)
 
-- Botão (primário, secundário, fantasma, perigo)
-- Campo de formulário (input, select, textarea, checkbox)
-- Tabela
-- Cartão
-- Modal
-- Menu lateral
-- Cabeçalho
-- Filtro
-- Indicador (badge, alerta)
-- Gráfico
-- Notificação (toast)
-- Estado de carregamento (skeleton, spinner)
-- Estado vazio
-- Mensagem de erro
-- Seletor de idioma
-- Seletor de tema (claro/escuro)
-
-## Personalização White Label
-
-Cada empresa pode personalizar: logotipo, cores, tipografia, banners, ícones, formato de cartões, bordas, espaçamentos, botões, apresentação de produtos, organização da vitrine, domínio próprio.
-
-A personalização usa tokens de design e não duplica código-fonte.
+Cada empresa poderá personalizar logotipo, cores, tipografia, banners e domínio próprio usando os tokens de design sem duplicar código-fonte.
 
 ## Internacionalização (i18n)
 
-- Sistema centralizado de traduções.
-- Espanhol (es) como idioma inicial, português brasileiro (pt-BR) desde a Fase 01.
-- Idioma padrão configurável por empresa.
-- Preferência individual de idioma por usuário.
-- Seletor de idiomas na interface.
-- Preparação para novos idiomas.
+- Sistema centralizado de traduções (`shared/locales/es.json` e `shared/locales/pt-BR.json`).
+- Espanhol (`es`) como idioma inicial, português brasileiro (`pt-BR`) desde a Fase 01.
 - Não utilizar textos fixos diretamente nos componentes.

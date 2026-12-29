@@ -27,6 +27,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  useEffect(()=>{document.documentElement.lang=language},[language])
   const setLanguage = useCallback((lang: Language) => {
     setLanguageState(lang)
     localStorage.setItem('minenegocio-language', lang)

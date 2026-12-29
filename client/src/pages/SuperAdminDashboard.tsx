@@ -1,86 +1,127 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import {
+  ArrowUpRight,
+  Boxes,
+  Building,
+  Building2,
+  CircleCheck,
+  PauseCircle,
+} from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useI18n } from '../contexts/I18nContext'
 import { api } from '../services/api'
-import { useEffect, useState } from 'react'
+import { Badge, DataTable, Metric } from '../components/ui/System'
+import { menuFor } from '../layouts/navigation'
+import type { Company, Plan } from '../../../shared/types'
 
-const SuperAdminDashboard: React.FC = () => {
-  const { hasPermission } = useAuth()
+export default function SuperAdminDashboard() {
+  const { user } = useAuth()
   const { t } = useI18n()
-  const [companies, setCompanies] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
+  const [companies, setCompanies] = useState<Company[]>()
+  const [plans, setPlans] = useState<Plan[]>([])
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    api.companies
-      .list()
-      .then((data) => {
-        setCompanies(data)
-        setLoading(false)
+    Promise.all([
+      api.companies.list(),
+      api.plans.list().catch(() => [] as Plan[]),
+    ])
+      .then(([companyList, planList]) => {
+        setCompanies(companyList)
+        setPlans(planList)
       })
-      .catch(() => {
-        setLoading(false)
-      })
-  }, [t])
+      .catch(() => setFailed(true))
+  }, [])
 
-  if (loading) {
-    return <div className="loading">{t('common.loading')}</div>
-  }
+  const links = menuFor(user).filter(([path]) => path !== '/superadmin')
 
   return (
-    <div className="dashboard-page">
-      <h1>{t('superadmin.dashboard')}</h1>
-      <div className="dashboard-grid">
-        <div className="card">
-          <h3>{t('superadmin.totalCompanies')}</h3>
-          <p>{companies.length}</p>
-        </div>
-        <div className="card">
-          <h3>{t('superadmin.activeCompanies')}</h3>
-          <p>{companies.filter((c) => c.status === 'active').length}</p>
-        </div>
-        <div className="card">
-          <h3>{t('superadmin.suspendedCompanies')}</h3>
-          <p>{companies.filter((c) => c.status === 'suspended').length}</p>
-        </div>
-        {hasPermission('finance.view') && (
-          <div className="card">
-            <h3>{t('superadmin.platformRevenue')}</h3>
-            <p>$0</p>
+    <section className="dashboard-page">
+      <div className="ds-page-head">
+        <h1>{t('superadmin.dashboard')}</h1>
+        <Link className="ds-btn quiet" to="/superadmin/companies">
+          {t('companies.title')}
+          <ArrowUpRight size={17} />
+        </Link>
+      </div>
+
+      {failed ? (
+        <p role="alert">{t('companies.loadError')}</p>
+      ) : !companies ? (
+        <p className="ds-note">{t('common.loading')}</p>
+      ) : (
+        <>
+          <div className="dashboard-grid">
+            <Metric
+              icon={Building2}
+              title={t('superadmin.totalCompanies')}
+              value={companies.length}
+            />
+            <Metric
+              icon={CircleCheck}
+              title={t('superadmin.activeCompanies')}
+              value={companies.filter((c) => c.status === 'active').length}
+            />
+            <Metric
+              icon={PauseCircle}
+              title={t('superadmin.suspendedCompanies')}
+              value={companies.filter((c) => c.status === 'suspended').length}
+            />
+            <Metric
+              icon={Boxes}
+              title={t('plans.title')}
+              value={plans.filter((p) => p.active).length}
+            />
           </div>
-        )}
-      </div>
-      <div className="companies-page">
-        <h2>{t('companies.title')}</h2>
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>{t('companies.name')}</th>
-              <th>{t('companies.country')}</th>
-              <th>{t('companies.currency')}</th>
-              <th>{t('companies.status')}</th>
-              <th>{t('companies.plan')}</th>
-              <th>{t('common.actions')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {companies.map((company) => (
-              <tr key={company.id}>
-                <td>{company.name}</td>
-                <td>{company.country}</td>
-                <td>{company.currency}</td>
-                <td>
-                  <span className={`status-badge status-${company.status}`}>{company.status}</span>
-                </td>
-                <td>{company.plan}</td>
-                <td>
-                  <button className="btn-secondary">{t('common.view')}</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+
+          {!!links.length && (
+            <>
+              <h2>{t('ui.shortcuts')}</h2>
+              <div className="ds-links">
+                {links.map(([path, key, Icon]) => (
+                  <Link key={path} to={path}>
+                    <Icon size={20} />
+                    {t(key)}
+                    <ArrowUpRight size={17} />
+                  </Link>
+                ))}
+              </div>
+            </>
+          )}
+
+          <h2>{t('companies.title')}</h2>
+          <DataTable
+            rows={companies}
+            columns={[
+              [
+                'companies.name',
+                (c) => (
+                  <strong className="ds-name">
+                    <Building size={17} />
+                    {c.name}
+                  </strong>
+                ),
+              ],
+              ['companies.country', (c) => c.country],
+              ['companies.currency', (c) => c.currency],
+              ['companies.status', (c) => <Badge status={c.status} />],
+              ['companies.plan', (c) => c.plan ?? '—'],
+            ]}
+            details={(c) => (
+              <>
+                <h3>{c.name}</h3>
+                <p>{c.legalName}</p>
+                <p>{c.taxId}</p>
+                <p>{c.email}</p>
+                <p>{c.phone}</p>
+                <p>{c.address}</p>
+                <p>{c.timezone}</p>
+              </>
+            )}
+          />
+        </>
+      )}
+    </section>
   )
 }
-
-export default SuperAdminDashboard

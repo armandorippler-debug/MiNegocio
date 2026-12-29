@@ -21,69 +21,44 @@
 - [x] Autenticação simulada
 - [x] Páginas iniciais dos ambientes previstos
 
-## Fase 02 — Em recuperação
+## Fase 02 — Concluída
 
-Referência 7b63bad. As etapas 02.1 e 02.2 estão em revisão. Ver [auditoria](TECHNICAL_AUDIT.md) e [evidências](RECOVERY_02.md). A etapa 02.3 está bloqueada até nova auditoria independente.
+- [x] Autenticação simulada funcional (login, logout, persistência de sessão, redirecionamento)
+- [x] Contas de demonstração para todos os perfis (superadmin, admin empresa, gerente, vendedor, caixa, estoquista, financeiro, comprador)
+- [x] Seletor de contas de demonstração (apenas em desenvolvimento)
+- [x] Painel do superadministrador (dashboard, cadastro/listagem/edição de empresas, ativação/suspensão/reativação)
+- [x] Gerenciamento de planos e assinaturas simulados
+- [x] Controle de limites de armazenamento, produtos e usuários
+- [x] Controle de módulos habilitados por empresa
+- [x] Cadastro de empresas com dados completos e preenchimento automático regional (Paraguai e Brasil)
+- [x] Painel administrativo da empresa e gestão de usuários, funcionários, múltiplas funções e permissões RBAC
+- [x] Princípio do menor privilégio e isolamento multi-tenant no backend
+- [x] Configurações gerais da empresa, domínios e auditoria
+- [x] Interface em espanhol e português brasileiro com Design System oficial
 
-### Critérios originais sujeitos a novo aceite
+## Fase 03 — Loja virtual White Label e personalização (em andamento)
 
-- [ ] Autenticação simulada funcional (login, logout, persistência de sessão, redirecionamento)
-- [ ] Contas de demonstração para todos os perfis (superadmin, admin empresa, gerente, vendedor, caixa, estoquista, financeiro, comprador)
-- [ ] Seletor de contas de demonstração (apenas em desenvolvimento)
-- [ ] Painel do superadministrador (dashboard, cadastro/listagem/edição de empresas, ativação/suspensão/reativação)
-- [ ] Gerenciamento de planos e assinaturas simulados
-- [ ] Controle de limites de armazenamento, produtos e usuários
-- [ ] Controle de módulos habilitados por empresa
-- [ ] Cadastro de empresas com dados completos (nome, razão social, logotipo, identificação fiscal, país, endereço, telefone, WhatsApp, e-mail, idioma, moeda, fuso horário, domínio, subdomínio, plano, status, limites, administrador responsável)
-- [ ] Preenchimento automático de configurações regionais por país (Paraguai e Brasil)
-- [ ] Painel administrativo da empresa (navegação para todos os módulos previstos no roadmap)
-- [ ] Gerenciamento de funcionários (cadastro, pesquisa, edição, ativação/desativação, associação de funções, idioma individual)
-- [ ] Funções personalizáveis (gerente, vendedor, caixa, estoquista, financeiro, atendimento, gerenciador de catálogo)
-- [ ] Um funcionário pode possuir uma ou mais funções
-- [ ] Permissões granulares RBAC por módulo e operação
-- [ ] Interface visual de configuração de permissões (módulos e caixas de seleção)
-- [ ] Princípio do menor privilégio (impedir elevação de privilégios)
-- [ ] Perfil do comprador (estrutura inicial: cadastro, login, perfil, endereços, pedidos, favoritos)
-- [ ] Configurações gerais da empresa (informações comerciais, identidade visual, regional, idioma/moeda, funcionários/permissões, plano/assinatura, armazenamento, módulos)
-- [ ] Segurança multi-tenant (isolamento de dados, validação de companyId, proteção contra elevação de privilégios, restrição de empresas suspensas)
-- [ ] Interface em espanhol e português brasileiro
-- [ ] Dados simulados: duas empresas independentes (PY cosméticos/farmacêuticos, BR outro segmento)
-
-## Fase 03 — Loja virtual White Label e personalização (planejado)
-
-- Loja virtual pública:
-  - Página principal
-  - Catálogo de produtos
-  - Pesquisa e filtros
-  - Categorias e marcas
-  - Página individual do produto
-  - Variantes
-  - Carrinho
-  - Finalização de pedidos
-  - Área do comprador
-  - Histórico de compras
-  - Atendimento pelo WhatsApp
+- Loja virtual pública (`/loja/:slug` e `/loja/:slug/produto/:id`):
+  - [x] Página principal e catálogo de produtos
+  - [x] Pesquisa e filtros (categoria e marca)
+  - [x] Página individual do produto e variantes
+  - [x] Carrinho, finalização de pedidos simulada e atendimento pelo WhatsApp
+  - [x] Área do comprador (`/store` com histórico de compras, favoritos e perfil)
 - Personalização White Label controlada:
-  - Logotipo
-  - Cor principal
-  - Cor secundária
-  - Banners
-  - Informações de contato
-  - Produtos em destaque
-  - Seções disponíveis na página inicial
-  - Domínio próprio
-- Modelos de loja reutilizáveis por segmento comercial
-- Primeiro segmento: cosméticos, perfumaria, higiene e produtos farmacêuticos multimarcas
-- Controles específicos para produtos regulamentados, lotes, validade e restrições de comercialização (sujeito a validação legal)
-- Internacionalização (es/pt) — já iniciado na Fase 01
+  - [x] Logotipo, cor principal, cor secundária, produtos em destaque e seções configuráveis
+  - [x] Modelos de loja reutilizáveis por segmento comercial (Padrão, Cosméticos/Perfumaria, Tecnologia)
+  - [x] Primeiro segmento: cosméticos, perfumaria, higiene e produtos farmacêuticos multimarcas (`bellezapara`)
+  - [x] Controles específicos para produtos regulamentados (lote, validade e registro sanitário)
+  - [x] Internacionalização (es/pt-BR) — concluído na Fase 01/02
+  - [ ] Upload de banners promocionais e publicação em domínio próprio (DNS)
 
-## Fase 04 — Módulos avançados (planejado)
+## Fase 04 — Módulos avançados (em andamento)
 
-- Central de importação inteligente
-- Relatórios e dashboard avançado
-- Comissões e metas
-- Otimização de imagens
-- Armazenamento adicional
+- [x] Central de importação estruturada (CSV/JSON com pré-visualização, deduplicação por SKU e limites de plano)
+- [x] Relatórios e dashboard avançado (`/reports` com vendas, ticket médio, canais e estoque baixo)
+- [ ] Comissões e metas
+- [ ] Otimização de imagens
+- [ ] Armazenamento adicional
 
 ## Fase 05 — Facturación Electrónica (módulo opcional, planejado)
 

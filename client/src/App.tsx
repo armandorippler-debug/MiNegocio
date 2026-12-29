@@ -7,11 +7,12 @@ import { useI18n } from './contexts/I18nContext'
 import PublicLayout from './layouts/PublicLayout'
 import AuthLayout from './layouts/AuthLayout'
 import AdminLayout from './layouts/AdminLayout'
-import SuperAdminLayout from './layouts/SuperAdminLayout'
+import BuyerLayout from './layouts/BuyerLayout'
 
 // Pages
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
+import InviteAcceptPage from './pages/InviteAcceptPage'
 import DashboardPage from './pages/DashboardPage'
 import SuperAdminDashboard from './pages/SuperAdminDashboard'
 import StorePage from './pages/StorePage'
@@ -20,6 +21,22 @@ import UsersPage from './pages/UsersPage'
 import RolesPage from './pages/RolesPage'
 import PermissionsPage from './pages/PermissionsPage'
 import SettingsPage from './pages/SettingsPage'
+import PlansPage from './pages/PlansPage'
+import SubscriptionsPage from './pages/SubscriptionsPage'
+import ModulesPage from './pages/ModulesPage'
+import DomainsPage from './pages/DomainsPage'
+import AuditPage from './pages/AuditPage'
+import EmployeesPage from './pages/EmployeesPage'
+import ProductsPage from './pages/ProductsPage'
+import CategoriesPage from './pages/CategoriesPage'
+import OrdersPage from './pages/OrdersPage'
+import QuotesPage from './pages/QuotesPage'
+import CustomersPage from './pages/CustomersPage'
+import ReportsPage from './pages/ReportsPage'
+import ImportPage from './pages/ImportPage'
+import StorefrontPage from './pages/StorefrontPage'
+import StorefrontProductPage from './pages/StorefrontProductPage'
+import BuyerRegisterPage from './pages/BuyerRegisterPage'
 
 // Components
 import ProtectedRoute from './components/auth/ProtectedRoute'
@@ -55,15 +72,37 @@ const App: React.FC = () => {
           </AuthLayout>
         }
       />
+      <Route
+        path="/convite/:token"
+        element={
+          <AuthLayout>
+            <InviteAcceptPage />
+          </AuthLayout>
+        }
+      />
+      <Route path="/loja/:slug" element={<StorefrontPage />} />
+      <Route path="/loja/:slug/produto/:id" element={<StorefrontProductPage />} />
+      <Route path="/loja/:slug/entrar" element={<BuyerRegisterPage initialTab="login" />} />
+      <Route path="/loja/:slug/cadastro" element={<BuyerRegisterPage initialTab="register" />} />
+      <Route
+        path="/loja/:slug/conta"
+        element={
+          <ProtectedRoute>
+            <BuyerLayout>
+              <StorePage />
+            </BuyerLayout>
+          </ProtectedRoute>
+        }
+      />
 
       {/* Superadmin routes */}
       <Route
         path="/superadmin"
         element={
           <ProtectedRoute>
-            <SuperAdminLayout>
+            <AdminLayout>
               <SuperAdminDashboard />
-            </SuperAdminLayout>
+            </AdminLayout>
           </ProtectedRoute>
         }
       />
@@ -71,9 +110,9 @@ const App: React.FC = () => {
         path="/superadmin/companies"
         element={
           <ProtectedRoute>
-            <SuperAdminLayout>
+            <AdminLayout>
               <CompaniesPage />
-            </SuperAdminLayout>
+            </AdminLayout>
           </ProtectedRoute>
         }
       />
@@ -81,11 +120,9 @@ const App: React.FC = () => {
         path="/superadmin/plans"
         element={
           <ProtectedRoute>
-            <SuperAdminLayout>
-              <div className="dashboard-page">
-                <h1>{t('plans.title')}</h1>
-              </div>
-            </SuperAdminLayout>
+            <AdminLayout>
+              <PlansPage />
+            </AdminLayout>
           </ProtectedRoute>
         }
       />
@@ -93,11 +130,9 @@ const App: React.FC = () => {
         path="/superadmin/subscriptions"
         element={
           <ProtectedRoute>
-            <SuperAdminLayout>
-              <div className="dashboard-page">
-                <h1>{t('subscriptions.title')}</h1>
-              </div>
-            </SuperAdminLayout>
+            <AdminLayout>
+              <SubscriptionsPage />
+            </AdminLayout>
           </ProtectedRoute>
         }
       />
@@ -105,11 +140,9 @@ const App: React.FC = () => {
         path="/superadmin/domains"
         element={
           <ProtectedRoute>
-            <SuperAdminLayout>
-              <div className="dashboard-page">
-                <h1>{t('superadmin.domains')}</h1>
-              </div>
-            </SuperAdminLayout>
+            <AdminLayout>
+              <DomainsPage />
+            </AdminLayout>
           </ProtectedRoute>
         }
       />
@@ -117,11 +150,9 @@ const App: React.FC = () => {
         path="/superadmin/modules"
         element={
           <ProtectedRoute>
-            <SuperAdminLayout>
-              <div className="dashboard-page">
-                <h1>{t('superadmin.modules')}</h1>
-              </div>
-            </SuperAdminLayout>
+            <AdminLayout>
+              <ModulesPage />
+            </AdminLayout>
           </ProtectedRoute>
         }
       />
@@ -129,11 +160,9 @@ const App: React.FC = () => {
         path="/superadmin/audit"
         element={
           <ProtectedRoute>
-            <SuperAdminLayout>
-              <div className="dashboard-page">
-                <h1>{t('superadmin.audit')}</h1>
-              </div>
-            </SuperAdminLayout>
+            <AdminLayout>
+              <AuditPage />
+            </AdminLayout>
           </ProtectedRoute>
         }
       />
@@ -145,6 +174,76 @@ const App: React.FC = () => {
           <ProtectedRoute>
             <AdminLayout>
               <DashboardPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/products"
+        element={
+          <ProtectedRoute>
+            <AdminLayout>
+              <ProductsPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/categories"
+        element={
+          <ProtectedRoute>
+            <AdminLayout>
+              <CategoriesPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/orders"
+        element={
+          <ProtectedRoute>
+            <AdminLayout>
+              <OrdersPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/quotes"
+        element={
+          <ProtectedRoute>
+            <AdminLayout>
+              <QuotesPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/customers"
+        element={
+          <ProtectedRoute>
+            <AdminLayout>
+              <CustomersPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/reports"
+        element={
+          <ProtectedRoute>
+            <AdminLayout>
+              <ReportsPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/import"
+        element={
+          <ProtectedRoute>
+            <AdminLayout>
+              <ImportPage />
             </AdminLayout>
           </ProtectedRoute>
         }
@@ -165,6 +264,16 @@ const App: React.FC = () => {
           <ProtectedRoute>
             <AdminLayout>
               <UsersPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/employees"
+        element={
+          <ProtectedRoute>
+            <AdminLayout>
+              <EmployeesPage />
             </AdminLayout>
           </ProtectedRoute>
         }
@@ -205,9 +314,7 @@ const App: React.FC = () => {
         path="/store"
         element={
           <ProtectedRoute>
-            <AdminLayout>
-              <StorePage />
-            </AdminLayout>
+            <BuyerLayout><StorePage /></BuyerLayout>
           </ProtectedRoute>
         }
       />

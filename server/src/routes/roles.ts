@@ -15,7 +15,6 @@ export default resource<Role>((db) => db.roles, {
   edit: fields.partial(),
   validate: (_, user, data, current) =>
     user.role === 'company_admin' &&
-    !current?.isSystem &&
     (!data.permissions || user.permissions.includes('permissions.configure')) &&
     [...(current?.permissions ?? []), ...(data.permissions ?? [])].every(
       (p) => user.permissions.includes(p) && !platformOnly.includes(p),
