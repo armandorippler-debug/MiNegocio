@@ -581,6 +581,17 @@ export function OrderPaymentPanel({
   .mn-installment-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto !important; gap:4px !important; }
   .mn-installment-row > small { grid-column:1/-1; }
   .mn-installment-row > * { min-width:0; max-width:100%; }
+  .mn-installment-schedule .mn-installment-auto { padding:10px; border:1px solid var(--color-border); border-radius:10px; gap:10px 8px !important; }
+  .mn-installment-schedule .ds-field label { display:block; font-weight:600; color:var(--color-text-secondary); margin-bottom:4px; }
+  .mn-installment-schedule .mn-installment-auto input { border:1px solid var(--color-border); border-radius:8px; background:var(--color-surface, #fff); min-height:36px; }
+  .mn-installment-schedule .mn-installment-auto > button { background:var(--color-text, #252936); color:var(--color-surface, #fff); border:1px solid var(--color-text, #252936); min-height:36px !important; }
+  .mn-installment-row { padding:8px; border:1px solid var(--color-border); border-radius:10px; grid-template-columns:minmax(0,.85fr) minmax(0,1.35fr) !important; gap:6px !important; }
+  .mn-installment-row > small { grid-column:1; grid-row:1; align-self:center; font-size:12px; color:var(--color-text-secondary); }
+  .mn-installment-row > .ds-icon { grid-column:2; grid-row:1; justify-self:end; width:30px; height:30px; min-height:30px; padding:4px; }
+  .mn-installment-row > input, .mn-installment-row > :not(small):not(button) { grid-row:2; }
+  .mn-installment-row input[type=date] { font-size:11px !important; padding:4px !important; }
+  .mn-installment-schedule > div:last-child { border-top:1px solid var(--color-border); padding-top:10px; }
+
 }
 `}</style>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
