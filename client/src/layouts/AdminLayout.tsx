@@ -45,6 +45,7 @@ export default function AdminLayout({children}:{children:ReactNode}){
   modules?:string[]
   settings:Pick<Company['settings'],'panelLogo'|'panelPrimaryColor'|'panelHoverColor'|'panelTextColor'>
  }|null>(null)
+ const [brandingResolved,setBrandingResolved]=useState<string|null>(null)
  const storeSlug=company?.slug??null
  useStoreTabMeta(
   `${company?.name ?? t('app.name')} · ${t('ui.controlPanel')}`,
@@ -65,13 +66,16 @@ export default function AdminLayout({children}:{children:ReactNode}){
  useEffect(()=>{if(open)drawer.current?.showModal();else drawer.current?.close()},[open])
  useEffect(()=>{
   if(!user?.companyId){setCompany(null);return}
-  api.companies.branding(user.companyId).then(setCompany).catch(()=>setCompany(null))
+  let active=true
+  const companyId=user.companyId
+  api.companies.branding(companyId).then(data=>{if(active)setCompany(data)}).catch(()=>{if(active)setCompany(null)}).finally(()=>{if(active)setBrandingResolved(companyId)})
+
   const onCompanyUpdated=(e:Event)=>{
    const detail=(e as CustomEvent<Company>).detail
    if(detail?.id===user.companyId)setCompany(detail)
   }
   window.addEventListener('mn-company-updated',onCompanyUpdated)
-  return()=>window.removeEventListener('mn-company-updated',onCompanyUpdated)
+  return()=>{active=false;window.removeEventListener('mn-company-updated',onCompanyUpdated)}
  },[user?.companyId])
  function sidebar(small:boolean){
  const visibleEntries=small?entries.filter(([path])=>path!=='/reports'):entries
@@ -105,6 +109,7 @@ export default function AdminLayout({children}:{children:ReactNode}){
   ...(company.settings.panelHoverColor?{'--color-primary-hover':company.settings.panelHoverColor}:{}),
   ...(company.settings.panelTextColor&&theme==='light'?{'--color-text':company.settings.panelTextColor}:{}),
  } as CSSProperties):undefined
+ if(user?.companyId && brandingResolved!==user.companyId && company?.id!==user.companyId)return <div role="status" aria-live="polite" style={{minHeight:'100dvh',display:'grid',placeItems:'center',background:'#f4f4f5',color:'#52525b',fontSize:14}}>{t('common.loading')}</div>
  return <div data-theme={theme} style={panelStyle} className={'ds ds-shell'+(compact?' compact':'')}>
  <aside className="ds-sidebar">{sidebar(false)}</aside>
  <dialog ref={drawer} className="ds-sidebar drawer" aria-label={t('ui.navigation')} onClose={()=>setOpen(false)} onClick={e=>{if(e.target===drawer.current&&e.clientX>drawer.current.offsetWidth)setOpen(false)}}>{open&&sidebar(true)}</dialog>
