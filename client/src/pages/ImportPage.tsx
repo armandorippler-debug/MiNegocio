@@ -35,6 +35,20 @@ interface ParsedRow {
   translations?: Partial<Record<Language, { name?: string; description?: string }>>
 }
 
+// Stable internal reference, never presented as a manufacturer SKU.
+function importSku(sku: string, brand: string, model: string, name: string) {
+  if (sku.trim()) return sku.trim()
+  const normalize = (value: string) => value.normalize('NFKC').trim().toUpperCase().replace(/\s+/g, ' ')
+  const identity = JSON.stringify([normalize(brand), normalize(model), normalize(name)])
+  let a = 2166136261
+  let b = 5381
+  for (let i = 0; i < identity.length; i++) {
+    a = Math.imul(a ^ identity.charCodeAt(i), 16777619)
+    b = Math.imul(b, 33) ^ identity.charCodeAt(i)
+  }
+  return 'MN-INT-' + (a >>> 0).toString(16).padStart(8, '0').toUpperCase() + (b >>> 0).toString(16).padStart(8, '0').toUpperCase()
+}
+
 function parseCsvLine(line: string, sep: ',' | ';'): string[] {
   const cells: string[] = []
   let current = ''
@@ -417,7 +431,7 @@ Antes de entregar el resultado, comprueba:
             brand,
             model: '',
             description: '',
-            sku,
+            sku: importSku(sku, brand, '', name),
             categoryId: '',
             subcategoryId: null,
             productUrl: null,
@@ -533,7 +547,7 @@ Antes de entregar el resultado, comprueba:
           brand: idxBrand >= 0 ? (cells[idxBrand] ?? '') : '',
           model: idxModel >= 0 ? (cells[idxModel] ?? '') : '',
           description: mainDesc,
-          sku: idxSku >= 0 ? (cells[idxSku] ?? '') : '',
+          sku: importSku(idxSku >= 0 ? (cells[idxSku] ?? '') : '', idxBrand >= 0 ? (cells[idxBrand] ?? '') : '', idxModel >= 0 ? (cells[idxModel] ?? '') : '', namePt || nameEs || fallbackName),
           categoryId: validCatId,
           subcategoryId: validSubId,
           productUrl,
