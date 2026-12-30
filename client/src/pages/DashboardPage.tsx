@@ -38,6 +38,7 @@ function bounds(period: Period, zone: string) {
 export default function DashboardPage() {
   const { user, hasPermission } = useAuth()
   const { t, language } = useI18n()
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [rightsOpen, setRightsOpen] = useState(false)
   const [company, setCompany] = useState<Company | null>(null)
   const [period,setPeriod]=useState<Period>('month')
@@ -110,71 +111,55 @@ export default function DashboardPage() {
   return (
     <section className="dashboard-page">
       <style>{`
-        .dashboard-page .mn-rights-toggle, .dashboard-page .mn-region { display:none; }
+        .dashboard-page .mn-region { display:block; font-size:.82rem; color:var(--color-text-secondary); margin-top:.15rem; }
         .dashboard-page .mn-sales-value { font-weight:inherit; }
         .dashboard-page .mn-trend { position:absolute; right:.65rem; top:.8rem; font-size:.75rem; font-weight:650; }
         .dashboard-page .mn-commercial-metric { position:relative; min-width:0; }
         .dashboard-page .mn-commercial-metric .ds-metric { height:100%; box-sizing:border-box; }
-        .dashboard-page .mn-period { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; font-size:.8rem; }
-        .dashboard-page .mn-period select { max-width:100%; padding:.45rem; color:var(--color-text); background:var(--color-surface); border:1px solid var(--color-border); border-radius:8px; }
+        .dashboard-page .mn-period { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; font-size:.85rem; }
+        .dashboard-page .mn-period select { max-width:100%; padding:.45rem .6rem; color:var(--color-text); background:var(--color-surface); border:1px solid var(--color-border); border-radius:8px; }
+        .dashboard-page .mn-section-toggle { display:flex; align-items:center; justify-content:space-between; gap:.75rem; width:100%; padding:.85rem 1rem; border:1px solid var(--color-border); border-radius:var(--radius-lg); background:var(--color-surface); color:var(--color-text); font:inherit; font-weight:650; font-size:.95rem; text-align:left; cursor:pointer; }
+        .dashboard-page .mn-section-toggle svg { flex-shrink:0; transition:transform .15s ease; }
+        .dashboard-page .mn-section-toggle[aria-expanded=true] svg { transform:rotate(180deg); }
+        .dashboard-page .ds-links:not(.is-open),
+        .dashboard-page .ds-rights:not(.is-open) { display:none; }
+        .dashboard-page .ds-links { grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:.65rem; }
+        .dashboard-page .ds-rights { grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:.5rem; }
+        .dashboard-page .ds-rights span { max-width:100%; overflow-wrap:anywhere; }
+        .dashboard-page .ds-rights span svg { flex-shrink:0; }
         @media(max-width:640px) {
-          .dashboard-page .mn-rights-heading, .dashboard-page .mn-rights-toggle, .dashboard-page #mn-dashboard-rights { display:none !important; }
-          .dashboard-page .mn-region { display:block; font-size:.75rem; color:var(--color-text-secondary); }
-          .dashboard-page .mn-period { justify-content:space-between; }
+          .dashboard-page .mn-region { font-size:.75rem; }
+          .dashboard-page .mn-period { justify-content:space-between; font-size:.8rem; }
           .dashboard-page .mn-period select { margin-left:auto; max-width:52%; }
           .dashboard-page .mn-period small { flex-basis:100%; }
-          .dashboard-page .mn-company-summary { display:none; }
           .dashboard-page { gap:.85rem; min-width:0; }
-          .dashboard-page .dashboard-grid, .dashboard-page .ds-links, .dashboard-page .ds-kv { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
+          .dashboard-page .dashboard-grid, .dashboard-page .ds-links { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
+          .dashboard-page .ds-rights { grid-template-columns:minmax(0,1fr); gap:.45rem; }
           .dashboard-page .card { padding:.75rem; min-width:0; }
           .dashboard-page .ds-metric { gap:.25rem; min-width:0; }
           .dashboard-page .ds-metric span { width:32px; height:32px; }
           .dashboard-page .ds-metric strong { font-size:1.15rem; overflow-wrap:anywhere; }
           .dashboard-page .ds-metric strong .mn-sales-value { display:inline; font-size:clamp(.7rem,3.5vw,.95rem); font-weight:inherit; overflow-wrap:normal; white-space:normal; }
-          .dashboard-page .mn-shortcuts-heading, .dashboard-page .ds-links { display:none; }
-          .dashboard-page .ds-kv dd { overflow-wrap:anywhere; }
           .dashboard-page .ds-links a { padding:.55rem .45rem; min-height:44px; gap:.35rem; min-width:0; font-size:.8rem; overflow-wrap:anywhere; }
           .dashboard-page .ds-links a svg { flex-shrink:0; }
           .dashboard-page .ds-links a svg:last-child { display:none; }
-          .dashboard-page .mn-rights-heading { display:none; }
-          .dashboard-page .mn-rights-toggle { display:flex; align-items:center; justify-content:space-between; gap:.5rem; width:100%; padding:.75rem; border:1px solid var(--color-border); border-radius:var(--radius-lg); background:var(--color-surface); color:var(--color-text); font:inherit; font-weight:600; text-align:left; }
-          .dashboard-page .mn-rights-toggle svg { flex-shrink:0; }
-          .dashboard-page .mn-rights-toggle[aria-expanded=true] svg { transform:rotate(180deg); }
-          .dashboard-page .ds-rights:not(.is-open) { display:none; }
-          .dashboard-page .ds-rights span { max-width:100%; overflow-wrap:anywhere; }
-          .dashboard-page .ds-rights span svg { flex-shrink:0; }
+          .dashboard-page .mn-section-toggle { padding:.75rem; font-size:.9rem; }
         }
         @media(max-width:340px) { .dashboard-page .ds-links { grid-template-columns:minmax(0,1fr); } }
       `}</style>
       <div className="ds-page-head">
-        <div><h1>{t('dashboard.title')}</h1>{company && <small className="mn-region">{company.country} · {company.currency}</small>}</div>
+        <div>
+          <h1>{t('dashboard.title')}</h1>
+          {company && (
+            <small className="mn-region">
+              {company.name} · {company.country} · {company.currency} · {company.timezone}
+            </small>
+          )}
+        </div>
         {company && <Badge status={company.status} />}
       </div>
 
-      {company ? (
-        <article className="card mn-company-summary">
-          <dl className="ds-kv">
-            <div>
-              <dt>{t('settings.name')}</dt>
-              <dd>{company.name}</dd>
-            </div>
-            <div>
-              <dt>{t('regional.country')}</dt>
-              <dd>{company.country}</dd>
-            </div>
-            <div>
-              <dt>{t('regional.currency')}</dt>
-              <dd>{company.currency}</dd>
-            </div>
-            <div>
-              <dt>{t('regional.timezone')}</dt>
-              <dd>{company.timezone}</dd>
-            </div>
-          </dl>
-        </article>
-      ) : (
-        <p className="ds-note">{t('ui.info')}</p>
-      )}
+      {!company && <p className="ds-note">{t('ui.info')}</p>}
 
       <label className="mn-period">{es?'Período comercial':'Período comercial'}
         <select value={period} onChange={e=>setPeriod(e.target.value as Period)}>
@@ -236,8 +221,17 @@ export default function DashboardPage() {
 
       {!!links.length && (
         <>
-          <h2 className="mn-shortcuts-heading">{t('ui.shortcuts')}</h2>
-          <div className="ds-links">
+          <button
+            type="button"
+            className="mn-section-toggle"
+            aria-expanded={shortcutsOpen}
+            aria-controls="mn-dashboard-shortcuts"
+            onClick={() => setShortcutsOpen((v) => !v)}
+          >
+            <span>{t('ui.shortcuts')} ({links.length})</span>
+            <ChevronDown size={20} />
+          </button>
+          <div id="mn-dashboard-shortcuts" className={'ds-links' + (shortcutsOpen ? ' is-open' : '')}>
             {links.map(([path, key, Icon]) => (
               <Link key={path} to={path}>
                 <Icon size={20} />
@@ -249,9 +243,15 @@ export default function DashboardPage() {
         </>
       )}
 
-      <h2 className="mn-rights-heading">{t('ui.rights')}</h2>
-      <button type="button" className="mn-rights-toggle" aria-expanded={rightsOpen} aria-controls="mn-dashboard-rights" onClick={() => setRightsOpen(v => !v)}>
-        {t('ui.rights')} ({user?.permissions.length ?? 0}) <ChevronDown size={20} />
+      <button
+        type="button"
+        className="mn-section-toggle"
+        aria-expanded={rightsOpen}
+        aria-controls="mn-dashboard-rights"
+        onClick={() => setRightsOpen((v) => !v)}
+      >
+        <span>{t('ui.rights')} ({user?.permissions.length ?? 0})</span>
+        <ChevronDown size={20} />
       </button>
       <div id="mn-dashboard-rights" className={'ds-rights' + (rightsOpen ? ' is-open' : '')}>
         {user?.permissions.map((p) => (

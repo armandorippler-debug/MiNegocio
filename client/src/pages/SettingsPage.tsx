@@ -12,7 +12,6 @@ const SettingsPage: React.FC = () => {
     <section className="settings-page mn-settings">
       <style>{`
 @media(max-width:640px){
-.mn-settings .mn-system-settings{display:none}
 .mn-settings,.mn-settings .ds-form,.mn-settings .settings-section,.mn-settings .ds-field{min-width:0;max-width:100%;box-sizing:border-box}
 .mn-settings .ds-page-head h1{font-size:1.2rem}
 .mn-settings .settings-section{padding:.75rem;font-size:.85rem}
