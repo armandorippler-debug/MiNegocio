@@ -662,6 +662,12 @@ Antes de entregar el resultado, comprueba:
 .mn-import .ds-file-row,.mn-import .ds-logo-row{flex-wrap:wrap;gap:.5rem}
 .mn-import .ds-file-name{overflow-wrap:anywhere;min-width:0}
 .mn-import .mn-import-preview{min-width:0;max-width:100%}
+.mn-import .mn-import-preview .ds-table,.mn-import .mn-import-preview .ds-scroll{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;border-radius:0!important}
+.mn-import .mn-import-preview tbody tr{background:var(--color-surface,Canvas)}
+.mn-import .mn-import-preview .mn-category-fields{display:grid!important;grid-template-columns:minmax(0,1fr);gap:.5rem!important}
+.mn-import .mn-import-preview .mn-category-fields select{font:inherit!important;font-size:.875rem!important;border:1px solid var(--color-border,#cbd5e1);border-radius:12px;background:var(--color-surface,Canvas);color:var(--color-text,CanvasText);padding:.65rem .75rem;min-height:44px;box-sizing:border-box}
+.mn-import .mn-import-preview .mn-category-fields select:focus-visible{outline:2px solid var(--color-primary,currentColor);outline-offset:2px}
+
 .mn-import .mn-import-preview .ds-table,.mn-import .mn-import-preview .ds-scroll{min-width:0;max-width:100%;overflow:visible}
 .mn-import .mn-import-preview table{display:block;width:100%;min-width:0!important}
 .mn-import .mn-import-preview thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -853,6 +859,7 @@ Antes de entregar el resultado, comprueba:
                   const catLabel = (c: Category) => c.translations?.[language]?.name || c.name
                   return (
                     <div
+                      className="mn-category-fields"
                       style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}
                       onClick={(e) => e.stopPropagation()}
                     >
