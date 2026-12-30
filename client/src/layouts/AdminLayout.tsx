@@ -139,13 +139,12 @@ export default function AdminLayout({children}:{children:ReactNode}){
  <Preferences/><div className="ds-profile mn-account-trigger" role="button" tabIndex={0} onClick={()=>{setAccountOpen(true);setActionsOpen(false)}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setAccountOpen(true);setActionsOpen(false)}}}><span>{user?.name.slice(0,1)}</span><div><small className="mn-account-heading">{language==='es'?'Mi cuenta':'Minha conta'}</small><strong>{user?.name}</strong><small className="mn-account-email">{user?.email}</small><small>{t('roles.'+user?.role)}</small></div><ChevronRight className="mn-account-chevron" size={18}/></div>
  </div></div>
  </header>
- <main key={pathname}><div className="ds-crumb">{t(user?.role==='super_admin'?'ui.platform':'ui.business')}{current&&<><ChevronRight size={14}/>{t(current[1])}</>}</div>{accountOpen ? <section className="mn-account-page">
+ <main key={pathname}><div className="ds-crumb">{t(user?.role==='super_admin'?'ui.platform':'ui.business')}{accountOpen?<><ChevronRight size={14}/>{language==='es'?'Mi cuenta':'Minha conta'}</>:current&&<><ChevronRight size={14}/>{t(current[1])}</>}</div>{accountOpen ? <section className="mn-account-page">
  <div className="ds-page-head"><button type="button" className="ds-icon" aria-label={language==='es'?'Volver':'Voltar'} onClick={()=>setAccountOpen(false)}><ArrowLeft size={20}/></button><h1>{language==='es'?'Mi cuenta':'Minha conta'}</h1></div>
  <div className="card ds-form"><div className="ds-profile"><span>{user?.name.slice(0,1)}</span><div><strong>{user?.name}</strong><small>{t('roles.'+user?.role)}</small></div></div>
  <div><small>{language==='es'?'Nombre':'Nome'}</small><div>{user?.name}</div></div>
  <div><small>Email</small><div>{user?.email}</div></div>
  <div><small>{language==='es'?'Teléfono':'Telefone'}</small><div>{user?.phone || '—'}</div></div>
- <Preferences/>
  </div></section> : children}</main>
  </div></div>
 }
