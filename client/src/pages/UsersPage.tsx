@@ -566,6 +566,8 @@ export default function UsersPage() {
 .mn-users>.sf-editor-tabs button{flex:0 0 auto;white-space:nowrap;font-size:.78rem;padding:.45rem .2rem;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--color-text-secondary);box-shadow:none}
 .mn-users>.sf-editor-tabs button[aria-selected=true]{border-bottom-color:var(--color-primary);color:var(--color-text);background:transparent}
 .mn-users .ds-table,.mn-users .ds-scroll{min-width:0;max-width:100%;overflow:visible}
+.mn-users .ds-table,.mn-users .ds-table .ds-scroll,.mn-users .ds-table .ds-scroll table,.mn-users .ds-table .ds-scroll tbody{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important}
+.mn-users .ds-table .ds-scroll tr{box-shadow:none!important}
 .mn-users .ds-table .ds-scroll table,.mn-users .ds-table .ds-scroll tbody{display:block;width:100%;min-width:0}
 .mn-users .ds-table .ds-scroll thead{display:none}
 .mn-users .ds-table .ds-scroll tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.2rem .6rem;padding:.65rem;border:1px solid var(--color-border);border-radius:10px;margin-bottom:.45rem;background:var(--color-surface)}
