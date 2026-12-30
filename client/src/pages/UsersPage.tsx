@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Copy, Link2, Pencil, Plus, UserCheck, UserX, X } from 'lucide-react'
+import { ArrowLeft, Check, Copy, Link2, Pencil, Plus, UserCheck, UserX, X } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useI18n } from '../contexts/I18nContext'
 import { api } from '../services/api'
@@ -449,6 +449,8 @@ export default function UsersPage() {
   const { user: currentUser, hasPermission } = useAuth()
   const { t, language } = useI18n()
   const [rows, setRows] = useState<User[]>()
+  const [profileId, setProfileId] = useState<string | null>(null)
+  const profile = rows?.find(u => u.id === profileId)
   const [roles, setRoles] = useState<Role[]>([])
   const [catalog, setCatalog] = useState<PermissionItem[]>([])
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all')
@@ -556,6 +558,13 @@ export default function UsersPage() {
       <style>{`
 .mn-users .mn-invite-short{display:none}
 @media(max-width:640px){
+.mn-users .mn-user-profile{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.mn-users .mn-user-profile>.ds-page-head{display:flex;justify-content:flex-start;gap:.5rem;align-items:center;margin-bottom:1rem}
+.mn-users .mn-user-profile h1{font-size:1.15rem}
+.mn-users .mn-user-profile .ds-form,.mn-users .mn-user-profile .ds-field,.mn-users .mn-user-profile .ds-kv dd{min-width:0;max-width:100%}
+.mn-users .mn-user-profile .ds-form-grid{grid-template-columns:minmax(0,1fr)!important}
+.mn-users .mn-user-profile input,.mn-users .mn-user-profile select{max-width:100%;min-width:0}
+
 .mn-users{min-width:0;max-width:100%}
 .mn-users>.ds-page-head{gap:.5rem;align-items:center}
 .mn-users>.ds-page-head h1{font-size:1.25rem}
@@ -580,6 +589,20 @@ export default function UsersPage() {
 .mn-users .ds-table .ds-scroll td:nth-child(5) button{min-height:32px;padding:.3rem .55rem;font-size:.8rem}
 }
 `}</style>
+      {profile ? (
+        <div className="mn-user-profile">
+          <div className="ds-page-head">
+            <Button className="quiet" onClick={() => setProfileId(null)}><ArrowLeft size={18}/>{language === 'es' ? 'Volver' : 'Voltar'}</Button>
+            <h1>{language === 'es' ? 'Perfil del usuario' : 'Perfil do usuário'}</h1>
+          </div>
+          <UserDetails key={profile.id} target={profile} allUsers={rows ?? []} roles={roles} catalog={catalog}
+            roleLabel={roleLabelsFor(profile)} canEdit={canEdit} canDeactivate={canDeactivate}
+            canConfigure={canConfigure} canDelete={canDelete}
+            onUpdated={updated => setRows(prev => prev?.map(u => u.id === updated.id ? updated : u))}
+            onDeleted={id => setRows(prev => prev?.filter(u => u.id !== id))}
+            onClose={() => setProfileId(null)} />
+        </div>
+      ) : <>
       <div className="ds-page-head">
         <h1>{t('users.title')}</h1>
         {canCreate && (
@@ -623,6 +646,7 @@ export default function UsersPage() {
       ) : (
         <DataTable
           rows={filteredRows}
+          onView={window.matchMedia('(max-width:640px)').matches ? u => setProfileId(u.id) : undefined}
           columns={[
             ['users.name', (u) => u.name],
             ['users.email', (u) => u.email],
@@ -651,6 +675,7 @@ export default function UsersPage() {
         />
       )}
 
+      </>}
       {canCreate && (
         <dialog
           ref={inviteDialogRef}
