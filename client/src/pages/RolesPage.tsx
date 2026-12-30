@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Plus, X } from 'lucide-react'
+import { ArrowLeft, Plus, X } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useI18n } from '../contexts/I18nContext'
 import { api } from '../services/api'
@@ -14,8 +14,10 @@ function RoleDetails({
   canDelete,
   onUpdated,
   onDeleted,
+  mobileProfile = false,
 }: {
   role: Role
+  mobileProfile?: boolean
   availablePermissions: Permission[]
   canEdit: boolean
   canDelete: boolean
@@ -108,6 +110,7 @@ function RoleDetails({
           </div>
           <h4 style={{ margin: 0 }}>{t('roles.permissions')}</h4>
           <PermissionPills
+            collapsible={mobileProfile}
             available={availablePermissions}
             selected={permissions}
             onToggle={togglePerm}
@@ -129,7 +132,7 @@ function RoleDetails({
         <>
           <p>{role.description}</p>
           <h4 style={{ margin: 0 }}>{t('roles.permissions')}</h4>
-          <PermissionPills available={role.permissions} selected={role.permissions} disabled />
+          <PermissionPills collapsible={mobileProfile} available={role.permissions} selected={role.permissions} disabled />
         </>
       )}
     </div>
@@ -138,8 +141,10 @@ function RoleDetails({
 
 export default function RolesPage() {
   const { user, hasPermission } = useAuth()
-  const { t } = useI18n()
+  const { t, language } = useI18n()
+  const [profileId, setProfileId] = useState<string | null>(null)
   const [rows, setRows] = useState<Role[]>()
+  const profile = rows?.find(r => r.id === profileId)
   const [failed, setFailed] = useState(false)
   const [creating, setCreating] = useState(false)
   const [selectedPerms, setSelectedPerms] = useState<Permission[]>([])
@@ -195,6 +200,14 @@ export default function RolesPage() {
     <section className="roles-page mn-roles">
       <style>{`
 @media(max-width:640px){
+.mn-role-profile{min-width:0;overflow-wrap:anywhere}
+.mn-role-profile>.ds-page-head{display:flex;justify-content:flex-start;gap:.5rem;align-items:center;margin-bottom:1rem}
+.mn-role-profile>.ds-page-head h1{font-size:1.15rem;margin:0}
+.mn-role-back{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;padding:0;border:0;background:transparent;color:var(--color-text)}
+.mn-role-profile .ds-form-grid{grid-template-columns:minmax(0,1fr)!important}
+.mn-role-profile .ds-perm-sections details{border:1px solid var(--color-border);border-radius:8px;padding:.65rem;margin-bottom:.5rem}
+.mn-role-profile .ds-perm-sections summary{cursor:pointer;margin:0}
+.mn-role-profile .ds-perm-sections details[open] summary{margin-bottom:.6rem}
 .mn-roles{min-width:0;max-width:100%}
 .mn-roles>.ds-page-head{gap:.5rem;align-items:center}
 .mn-roles>.ds-page-head h1{font-size:1.25rem}
@@ -215,6 +228,12 @@ export default function RolesPage() {
 .mn-role-count{display:none}
 @media(max-width:640px){.mn-roles .mn-role-count{display:inline}}
 `}</style>
+      {profile ? <div className="mn-role-profile">
+        <div className="ds-page-head"><button type="button" className="ds-icon mn-role-back" aria-label={language === 'es' ? 'Volver' : 'Voltar'} onClick={() => setProfileId(null)}><ArrowLeft size={20}/></button><h1>{language === 'es' ? 'Perfil del rol' : 'Perfil da função'}</h1></div>
+        <RoleDetails key={profile.id} role={profile} mobileProfile availablePermissions={availablePermissions} canEdit={canEdit} canDelete={canDelete}
+          onUpdated={updated => setRows(prev => prev?.map(r => r.id === updated.id ? updated : r))}
+          onDeleted={id => {setRows(prev => prev?.filter(r => r.id !== id));setProfileId(null)}} />
+      </div> : <>
       <div className="ds-page-head">
         <h1>{t('roles.title')}</h1>
         {canCreate && (
@@ -232,6 +251,7 @@ export default function RolesPage() {
       ) : (
         <DataTable
           rows={rows}
+          onView={window.matchMedia('(max-width:640px)').matches ? r => setProfileId(r.id) : undefined}
           columns={[
             ['roles.name', (r) => <strong>{r.name}</strong>],
             ['roles.description', (r) => r.description],
@@ -254,6 +274,7 @@ export default function RolesPage() {
         />
       )}
 
+      </>}
       {canCreate && (
         <dialog
           ref={dialogRef}
