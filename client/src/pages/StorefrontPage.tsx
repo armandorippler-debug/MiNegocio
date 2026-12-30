@@ -1276,7 +1276,7 @@ export default function StorefrontPage() {
             )}
 
             <section className="sf-promo" style={promoStyle}>
-              <style>{`@media(max-width:640px){.sf-promo{padding:1rem!important;gap:.75rem!important}.sf-promo .sf-promo-copy h2{font-size:1.15rem!important;line-height:1.25!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sf-promo .sf-promo-desc{font-size:.85rem!important;line-height:1.35!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sf-promo .sf-hero-kicker{font-size:.7rem!important;letter-spacing:.04em!important}.sf-promo .sf-promo-actions{gap:.4rem!important;flex-wrap:wrap}.sf-promo .sf-hero-btn,.sf-promo .sf-promo-cart-btn{font-size:.75rem!important;padding:.5rem .65rem!important;min-height:36px!important}.sf-promo .sf-promo-price strong{font-size:1.15rem!important}}`}</style>
+              <style>{`@media(max-width:640px){.sf-promo{padding:1rem!important;gap:.75rem!important;min-height:0!important;height:auto!important;grid-template-rows:auto!important;grid-auto-rows:auto!important}.sf-promo .sf-promo-carousel,.sf-promo .sf-promo-custom-media{min-height:0!important;height:auto!important;width:100%!important;max-width:220px!important;justify-self:center!important}.sf-promo .sf-promo-carousel-frame,.sf-promo .sf-promo-custom-link{min-height:0!important;height:auto!important;max-height:220px!important;aspect-ratio:1!important}.sf-promo .sf-promo-copy{min-height:0!important}.sf-promo .sf-promo-copy h2{font-size:1.15rem!important;line-height:1.25!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sf-promo .sf-promo-desc{font-size:.85rem!important;line-height:1.35!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sf-promo .sf-hero-kicker{font-size:.7rem!important;letter-spacing:.04em!important}.sf-promo .sf-promo-actions{gap:.4rem!important;flex-wrap:wrap}.sf-promo .sf-hero-btn,.sf-promo .sf-promo-cart-btn{font-size:.75rem!important;padding:.5rem .65rem!important;min-height:36px!important}.sf-promo .sf-promo-price strong{font-size:1.15rem!important}}`}</style>
               {canCustomize && (
                 <button
                   type="button"
@@ -1410,7 +1410,7 @@ export default function StorefrontPage() {
                             style={{ background: 'transparent', border: 'none', boxShadow: 'none', width: '100%', height: 'auto', minHeight: 0, aspectRatio: '1 / 1', display: 'grid', placeItems: 'center', overflow: 'hidden' }}
                           >
                             {activeImg && (
-                              <img key={activeImg} src={activeImg} alt={promoName} style={{ width: '100%', height: '100%', minHeight: 0, objectFit: 'contain', background: 'transparent' }} onError={(event) => { event.currentTarget.style.visibility = 'hidden' }} />
+                              <img key={activeImg} src={activeImg} alt={promoName} style={{ width: '100%', height: '100%', minHeight: 0, objectFit: 'contain', background: 'transparent' }} onError={(event) => { event.currentTarget.closest<HTMLElement>('.sf-promo-carousel, .sf-promo-custom-media')?.style.setProperty('display', 'none', 'important') }} />
                             )}
                           </Link>
                         </div>
