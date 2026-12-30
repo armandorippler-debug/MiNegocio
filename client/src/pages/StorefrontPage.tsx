@@ -1013,9 +1013,11 @@ export default function StorefrontPage() {
                     {query.trim() ? `"${query.trim()}"` : t('storefront.navShop')} ({filtered.length})
                   </h2>
                 </div>
-                <Button
+                <button
                   type="button"
                   className="sf-mobile-filter-fab"
+                  aria-expanded={mobileFiltersOpen}
+                  style={{background:"var(--color-primary)",color:"#171717",borderColor:"var(--color-primary)"}}
                   onClick={() => {
                     setMobileFiltersOpen((v) => {
                       const next = !v
@@ -1031,7 +1033,7 @@ export default function StorefrontPage() {
                       ? ` (${[categoryId, brand, onlyFavorites].filter(Boolean).length})`
                       : ''}
                   </span>
-                </Button>
+                </button>
               </div>
 
               {!filtered.length ? (
