@@ -644,7 +644,30 @@ Antes de entregar el resultado, comprueba:
   }
 
   return (
-    <section className="dashboard-page">
+    <section className="dashboard-page mn-import">
+      <style>{`
+@media(max-width:640px){
+.mn-import{min-width:0;gap:.75rem}
+.mn-import .ds-page-head{gap:.5rem;flex-wrap:wrap}
+.mn-import .ds-page-head h1{font-size:1.2rem}
+.mn-import .ds-page-head .ds-btn{font-size:.8rem;padding:.45rem .65rem}
+.mn-import .card{padding:.75rem;min-width:0}
+.mn-import .ds-prompt-box summary{display:flex;align-items:center;gap:.5rem;cursor:pointer}
+.mn-import .ds-prompt-box summary::after{content:'+';margin-inline-start:auto}
+.mn-import .ds-prompt-box[open] summary::after{content:'−'}
+.mn-import .mn-prompt-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:.5rem!important}
+.mn-import .mn-prompt-grid > :first-child{grid-column:1/-1}
+.mn-import .ds-field,.mn-import textarea{min-width:0;width:100%;box-sizing:border-box}
+.mn-import .ds-file-row,.mn-import .ds-logo-row{flex-wrap:wrap;gap:.5rem}
+.mn-import .ds-file-name{overflow-wrap:anywhere;min-width:0}
+.mn-import .mn-import-preview{overflow-x:auto;min-width:0}
+.mn-import .mn-import-actions{display:grid!important;gap:.75rem!important}
+.mn-import .mn-import-actions > div{display:grid!important;gap:.5rem!important}
+.mn-import .mn-import-actions > button{width:100%;justify-content:center}
+.mn-import .mn-import-actions.is-empty{display:none!important}
+.mn-import .ds-note{font-size:.8rem}
+}
+`}</style>
       <div className="ds-page-head">
         <h1>{t('import.title')}</h1>
         <Link className="ds-btn quiet" to="/products">
@@ -661,6 +684,7 @@ Antes de entregar el resultado, comprueba:
         </summary>
         <div className="ds-form" style={{ marginTop: '0.875rem' }}>
           <div
+            className="mn-prompt-grid"
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
@@ -770,7 +794,7 @@ Antes de entregar el resultado, comprueba:
           <h2>
             {t('import.preview')} ({parsedRows.length})
           </h2>
-          <DataTable
+          <div className="mn-import-preview"><DataTable
             rows={parsedRows}
             columns={[
               [
@@ -1039,12 +1063,12 @@ Antes de entregar el resultado, comprueba:
                 </div>
               )
             }}
-          />
+          /></div>
         </>
       )}
 
       <div
-        className="card"
+        className={'card mn-import-actions' + (!parsedRows.length ? ' is-empty' : '')}
         style={{
           display: 'flex',
           flexWrap: 'wrap',
