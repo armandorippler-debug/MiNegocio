@@ -3700,7 +3700,9 @@ dialog.ds-sidebar.drawer::backdrop {
 }
 
 .sf-filter-close, .sf-filter-backdrop { display: none; }
-.sf-filter-group details > div > button { text-align: left; }
+.sf-filter-group details > summary { font-weight: 650; }
+.sf-filter-group details > div > button { text-align: left; font-size: 0.78rem; font-weight: 400; line-height: 1.4; }
+.sf-filter-group details > div > button[aria-pressed='true'] { font-weight: 500; }
 
 .sf-grid-3 {
   display: grid;
