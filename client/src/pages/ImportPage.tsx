@@ -291,11 +291,12 @@ Genera exactamente la cantidad de productos solicitada, siempre que existan sufi
 
 Entrega exclusivamente un bloque de código CSV UTF-8, separado por comas, utilizando exactamente este encabezado:
 
-ID,Nome_PT,Nome_ES,Marca,Modelo,Preco,Estoque,Descricao_PT,Descricao_ES,Categoria_ID,Subcategoria_ID,URL_Produto,URL_Foto_1,URL_Foto_2,URL_Foto_3
+ID,Nome_PT,Nome_ES,Marca,Modelo,SKU,Preco,Estoque,Descricao_PT,Descricao_ES,Categoria_ID,Subcategoria_ID,URL_Produto,URL_Foto_1,URL_Foto_2,URL_Foto_3
 
 Reglas:
 
-- ID secuencial.
+- ID secuencial únicamente para numerar las filas del CSV; no es un identificador del catálogo.
+- SKU: código real y estable del fabricante o del producto exacto, incluyendo su variante cuando corresponda. Si no está confirmado, deja el campo vacío. Nunca uses el ID secuencial como SKU ni inventes códigos.
 - Nome_PT y Descricao_PT en portugués brasileño.
 - Nome_ES y Descricao_ES en español.
 - Descripciones completas con características técnicas y comerciales verificadas.
@@ -327,7 +328,7 @@ Antes de entregar el resultado, comprueba:
 - Correspondencia de las fotografías.
 - Validez de las URLs.
 - Traducciones.
-- Estructura de las 15 columnas del CSV.`
+- Estructura de las 16 columnas del CSV.`
   }, [topic, qty, photos, currency, categoryCatalogText, t])
 
   async function copyPrompt() {
