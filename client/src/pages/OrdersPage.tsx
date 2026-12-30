@@ -614,10 +614,15 @@ export default function OrdersPage() {
               [
                 'orders.channel',
                 (o) => (
-                  <strong className="ds-name" style={{ whiteSpace: 'nowrap' }}>
-                    <ShoppingBag size={16} />
-                    #{o.id.slice(0, 8).toUpperCase()}
-                  </strong>
+                  <div style={{ display: 'grid', gap: '0.15rem' }}>
+                    <strong className="ds-name" style={{ whiteSpace: 'nowrap' }}>
+                      <ShoppingBag size={15} />
+                      #{o.id.slice(0, 8).toUpperCase()}
+                    </strong>
+                    <small style={{ color: 'var(--color-text-secondary)', fontSize: '0.72rem', whiteSpace: 'nowrap' }}>
+                      {formatDate(o.createdAt)}
+                    </small>
+                  </div>
                 ),
               ],
               ['customers.name', (o) => o.customerName || '—'],
@@ -626,10 +631,10 @@ export default function OrdersPage() {
                 (o) => {
                   const fin = getOrderFinanceSnapshot(o)
                   return (
-                    <div style={{ whiteSpace: 'nowrap' }}>
-                      <strong>{formatAmount(o.total, o.currency, locale)}</strong>
+                    <div>
+                      <strong style={{ whiteSpace: 'nowrap' }}>{formatAmount(o.total, o.currency, locale)}</strong>
                       {canViewFinance && fin.paidAmount > 0 && fin.remainingAmount > 0 && (
-                        <small style={{ display: 'block', color: 'var(--color-text-secondary)' }}>
+                        <small style={{ display: 'block', color: 'var(--color-text-secondary)', fontSize: '0.72rem' }}>
                           {t('finance.remainingAmount')}: {formatAmount(fin.remainingAmount, o.currency, locale)}
                         </small>
                       )}
@@ -637,31 +642,26 @@ export default function OrdersPage() {
                   )
                 },
               ],
-              ['orders.status', (o) => <OrderStatusBadge status={o.status} />],
               [
-                'finance.paymentStatus',
+                'orders.status',
                 (o) => {
                   const fin = getOrderFinanceSnapshot(o)
-                  return <OrderPaymentBadge paymentStatus={fin.paymentStatus} isOverdue={fin.isOverdue} />
+                  return (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.25rem', alignItems: 'center' }}>
+                      <OrderStatusBadge status={o.status} />
+                      <OrderPaymentBadge paymentStatus={fin.paymentStatus} isOverdue={fin.isOverdue} />
+                      <span className={`ds-badge ${o.invoiced ? 'active' : 'pending'}`}>
+                        {o.invoiced
+                          ? `${o.invoiceNumber || t('orders.invoiced')} · ${
+                              o.paymentCondition === 'credit'
+                                ? t('orders.paymentCredit')
+                                : t('orders.paymentCash')
+                            }`
+                          : t('orders.notInvoiced')}
+                      </span>
+                    </div>
+                  )
                 },
-              ],
-              [
-                'orders.invoiceNumber',
-                (o) => (
-                  <span className={`ds-badge ${o.invoiced ? 'active' : 'pending'}`} style={{ whiteSpace: 'nowrap' }}>
-                    {o.invoiced
-                      ? `${o.invoiceNumber || t('orders.invoiced')} · ${
-                          o.paymentCondition === 'credit'
-                            ? t('orders.paymentCredit')
-                            : t('orders.paymentCash')
-                        }`
-                      : t('orders.notInvoiced')}
-                  </span>
-                ),
-              ],
-              [
-                'orders.date',
-                (o) => <span style={{ whiteSpace: 'nowrap' }}>{formatDate(o.createdAt)}</span>,
               ],
             ]}
             onView={(o) => setSelected(o)}

@@ -236,13 +236,19 @@ export default function ProductsPage() {
             [
               'products.name',
               (p) => (
-                <strong className="ds-name">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
                   <Thumb src={p.images[0]} alt={p.name} />
-                  {p.name}
-                </strong>
+                  <div style={{ display: 'grid', gap: '0.1rem', minWidth: 0 }}>
+                    <strong style={{ overflowWrap: 'anywhere' }}>{p.name}</strong>
+                    {p.brand && (
+                      <small style={{ color: 'var(--color-text-secondary)', fontSize: '0.72rem' }}>
+                        {p.brand}
+                      </small>
+                    )}
+                  </div>
+                </div>
               ),
             ],
-            ['products.brand', (p) => p.brand || '—'],
             [
               'products.category',
               (p) =>
@@ -250,8 +256,19 @@ export default function ProductsPage() {
                   ? `${categoryName(p.categoryId)} › ${categoryName(p.subcategoryId)}`
                   : categoryName(p.categoryId),
             ],
-            ['products.price', (p) => formatAmount(p.promoPrice ?? p.salePrice, currency, locale)],
-            ['products.stock', (p) => p.stock],
+            [
+              'products.price',
+              (p) => (
+                <div style={{ display: 'grid', gap: '0.1rem' }}>
+                  <strong style={{ whiteSpace: 'nowrap' }}>
+                    {formatAmount(p.promoPrice ?? p.salePrice, currency, locale)}
+                  </strong>
+                  <small style={{ color: 'var(--color-text-secondary)', fontSize: '0.72rem', whiteSpace: 'nowrap' }}>
+                    {t('products.stock')}: {p.stock}
+                  </small>
+                </div>
+              ),
+            ],
             [
               'products.status',
               (p) => <Badge status={p.status === 'published' ? 'active' : 'pending'} />,
