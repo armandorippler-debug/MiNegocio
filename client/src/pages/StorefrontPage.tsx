@@ -255,8 +255,13 @@ function StoreProductCard({
   )
 }
 
+type StorefrontReturnState = { query: string; draftQuery: string; categoryId: string; brand: string; onlyFavorites: boolean; searchMode: boolean; scrollY: number }
+const storefrontReturnStates = new Map<string, StorefrontReturnState>()
+
 export default function StorefrontPage() {
   const { slug = '' } = useParams()
+  const [returnState] = useState(() => storefrontReturnStates.get(slug))
+  const restorePending = useRef(Boolean(returnState))
   const { t, language } = useI18n()
   const { user, hasPermission } = useAuth()
 
@@ -274,11 +279,11 @@ export default function StorefrontPage() {
   const [categories, setCategories] = useState<Category[]>([])
   const [products, setProducts] = useState<PublicProduct[]>([])
 
-  const [query, setQuery] = useState('')
-  const [draftQuery, setDraftQuery] = useState('')
-  const [categoryId, setCategoryId] = useState('')
-  const [brand, setBrand] = useState('')
-  const [onlyFavorites, setOnlyFavorites] = useState(false)
+  const [query, setQuery] = useState(returnState?.query ?? '')
+  const [draftQuery, setDraftQuery] = useState(returnState?.draftQuery ?? '')
+  const [categoryId, setCategoryId] = useState(returnState?.categoryId ?? '')
+  const [brand, setBrand] = useState(returnState?.brand ?? '')
+  const [onlyFavorites, setOnlyFavorites] = useState(returnState?.onlyFavorites ?? false)
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({})
 
   const cartKey = cartStorageKey(slug, user?.id)
@@ -304,7 +309,7 @@ export default function StorefrontPage() {
     },
   )
   const [cartOpen, setCartOpen] = useState(false)
-  const [searchMode, setSearchMode] = useState(false)
+  const [searchMode, setSearchMode] = useState(returnState?.searchMode ?? false)
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
   const [headerHidden, setHeaderHidden] = useState(false)
   const [bannerIndex, setBannerIndex] = useState(0)
@@ -337,7 +342,7 @@ export default function StorefrontPage() {
 
   useEffect(() => {
     setHeaderHidden(false)
-    if (searchMode) {
+    if (searchMode && !restorePending.current) {
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
     lastScrollY.current = window.scrollY
@@ -406,6 +411,16 @@ export default function StorefrontPage() {
     if (cartOpen) cartDialogRef.current?.showModal()
     else cartDialogRef.current?.close()
   }, [cartOpen])
+
+  useEffect(() => {
+    if (loading || !restorePending.current || !returnState || store?.slug !== slug) return
+    const frame = requestAnimationFrame(() => {
+      window.scrollTo({ top: returnState.scrollY, behavior: 'instant' })
+      restorePending.current = false
+      storefrontReturnStates.delete(slug)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [loading, returnState, slug, store])
 
   const brands = useMemo(
     () => [...new Set(products.map((p) => p.brand).filter(Boolean))],
@@ -754,13 +769,21 @@ export default function StorefrontPage() {
   if (loading || (!notFound && store?.slug !== slug)) return <div role="status" aria-live="polite" style={{minHeight:'100dvh',display:'grid',placeItems:'center',background:'#f4f4f5',color:'#52525b',fontSize:14}}>{t('common.loading')}</div>
 
   return (
-    <div className="ds sf-page" data-theme="light" style={whiteLabelStyle} id="sf-top">
+    <div className="ds sf-page" data-theme="light" style={whiteLabelStyle} id="sf-top" onClickCapture={(event) => {
+      const target = event.target
+      if (!(target instanceof Element)) return
+      const link = target.closest('a')
+      if (link?.pathname.startsWith(`/loja/${slug}/produto/`)) {
+        storefrontReturnStates.set(slug, { query, draftQuery, categoryId, brand, onlyFavorites, searchMode, scrollY: window.scrollY })
+      }
+    }}>
       <header className={`sf-header${headerHidden ? ' is-hidden' : ''}`} style={headerStyle}>
         <div className="sf-wrap sf-header-inner">
           <a
             className="ds-brand"
             href="#sf-top"
             onClick={() => {
+              storefrontReturnStates.delete(slug)
               setSearchMode(false)
               setOnlyFavorites(false)
               setQuery(''); setDraftQuery('')
