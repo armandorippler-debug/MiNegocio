@@ -4269,3 +4269,14 @@ dialog.ds-sidebar.drawer::backdrop {
 .sf-lightbox-arrow.right {
   right: 0.85rem;
 }
+
+/* Compact storefront banner CTA on phones only. */
+@media (max-width: 640px) {
+  .ds .sf-hero-copy a.sf-hero-btn, .sf-hero-copy a.sf-hero-btn {
+    padding: 0.65rem 1.15rem;
+    font-size: 0.85rem;
+    gap: 0.4rem;
+    min-height: 40px;
+  }
+  .sf-hero-copy a.sf-hero-btn svg { width: 15px; height: 15px; }
+}
