@@ -296,7 +296,7 @@ ID,Nome_PT,Nome_ES,Marca,Modelo,SKU,Preco,Estoque,Descricao_PT,Descricao_ES,Cate
 Reglas:
 
 - ID secuencial únicamente para numerar las filas del CSV; no es un identificador del catálogo.
-- SKU: código real y estable del fabricante o del producto exacto, incluyendo su variante cuando corresponda. Si no está confirmado, deja el campo vacío. Nunca uses el ID secuencial como SKU ni inventes códigos.
+- SKU OBLIGATORIO: antes de seleccionar cada producto, investiga y verifica su código comercial real (SKU del fabricante, número de pieza MPN, referencia oficial o código de modelo exacto si identifica inequívocamente la variante). Si no encuentras un código verificable, busca otro producto. No entregues filas con SKU vacío, repetido, genérico, inventado ni derivado del ID secuencial. Conserva letras, guiones y ceros iniciales del código original. Si dos variantes comparten un código, busca una referencia oficial que las distinga.
 - Nome_PT y Descricao_PT en portugués brasileño.
 - Nome_ES y Descricao_ES en español.
 - Descripciones completas con características técnicas y comerciales verificadas.
@@ -318,7 +318,7 @@ Reglas:
 Antes de entregar el resultado, comprueba:
 
 - Cantidad de productos.
-- Ausencia de duplicados.
+- Ausencia de duplicados y presencia de un SKU real, verificable, no vacío y distinto en cada fila.
 - Exactitud de marcas y modelos.
 - Características técnicas.
 - Medidas, colores y variantes.
