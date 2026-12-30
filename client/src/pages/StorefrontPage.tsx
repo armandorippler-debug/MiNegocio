@@ -1400,14 +1400,14 @@ export default function StorefrontPage() {
                           className={
                             useCustomPng ? 'sf-promo-custom-media' : 'sf-promo-carousel'
                           }
-                          style={{ background: 'transparent' }}
+                          style={{ background: 'transparent', ...(activeImg ? {} : { display: 'none' }) }}
                         >
                           <Link
                             to={`/loja/${store.slug}/produto/${promoProduct.id}`}
                             className={
                               useCustomPng ? 'sf-promo-custom-link' : 'sf-promo-carousel-frame'
                             }
-                            style={{ background: 'transparent', border: 'none', boxShadow: 'none', width: '100%', height: 'auto', minHeight: 0, maxHeight: 'none', aspectRatio: '1 / 1', display: 'grid', placeItems: 'center', overflow: 'hidden' }}
+                            style={{ background: 'transparent', border: 'none', boxShadow: 'none', width: '100%', height: 'auto', minHeight: 0, aspectRatio: '1 / 1', display: 'grid', placeItems: 'center', overflow: 'hidden' }}
                           >
                             {activeImg && (
                               <img key={activeImg} src={activeImg} alt={promoName} style={{ width: '100%', height: '100%', minHeight: 0, objectFit: 'contain', background: 'transparent' }} onError={(event) => { event.currentTarget.style.visibility = 'hidden' }} />
