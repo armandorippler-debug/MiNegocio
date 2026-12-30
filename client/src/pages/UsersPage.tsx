@@ -647,7 +647,7 @@ export default function UsersPage() {
       ) : (
         <DataTable
           rows={filteredRows}
-          onView={window.matchMedia('(max-width:640px)').matches ? u => setProfileId(u.id) : undefined}
+          onView={(u) => setProfileId(u.id)}
           columns={[
             ['users.name', (u) => u.name],
             ['users.email', (u) => u.email],

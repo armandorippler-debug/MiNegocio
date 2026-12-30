@@ -329,18 +329,7 @@ export default function CustomersPage() {
             ['customers.email', (c) => c.email || '—'],
             ['customers.document', (c) => c.document ?? '—'],
           ]}
-          details={(c) => (
-            <CustomerDetails
-              key={c.id}
-              customer={c}
-              canEdit={canEdit}
-              canDelete={canDelete}
-              onUpdated={(updated) =>
-                setRows((prev) => prev?.map((item) => (item.id === updated.id ? updated : item)))
-              }
-              onDeleted={(id) => setRows((prev) => prev?.filter((item) => item.id !== id))}
-            />
-          )}
+          onView={(c) => setMobileSelected(c.id)}
         /></div>
         <div className="mn-mobile-customers">
           <label className="ds-search"><Search size={18}/><input type="search" aria-label={t('common.search')} placeholder={t('common.search')} value={mobileQuery} onChange={e => setMobileQuery(e.target.value)}/></label>

@@ -254,7 +254,7 @@ export default function RolesPage() {
       ) : (
         <DataTable
           rows={rows}
-          onView={window.matchMedia('(max-width:640px)').matches ? r => setProfileId(r.id) : undefined}
+          onView={(r) => setProfileId(r.id)}
           columns={[
             ['roles.name', (r) => <strong>{r.name}</strong>],
             ['roles.description', (r) => r.description],
