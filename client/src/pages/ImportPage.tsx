@@ -799,7 +799,27 @@ Antes de entregar el resultado, comprueba:
         </div>
 
         <div className="ds-field">
-          <label htmlFor="csv-input">{language === 'es' ? 'Pegar CSV' : 'Colar CSV'}</label>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '.5rem', flexWrap: 'wrap' }}>
+            <label htmlFor="csv-input">{language === 'es' ? 'Pegar CSV' : 'Colar CSV'}</label>
+            <Button
+              type="button"
+              className="quiet"
+              disabled={busy || (!raw && !fileName)}
+              onClick={() => {
+                setRaw('')
+                setFileName('')
+                setCategoryOverrides({})
+                setRowMedia({})
+                setManualUrlDrafts({})
+                setResult(null)
+                setError(null)
+                if (fileInputRef.current) fileInputRef.current.value = ''
+              }}
+            >
+              <X size={16} />
+              {language === 'es' ? 'Limpiar CSV' : 'Limpar CSV'}
+            </Button>
+          </div>
           <div>
             <textarea
               id="csv-input"
