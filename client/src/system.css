@@ -3700,6 +3700,12 @@ dialog.ds-sidebar.drawer::backdrop {
 }
 
 .sf-filter-close, .sf-filter-backdrop { display: none; }
+.sf-filter-heart { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; flex-shrink: 0; margin-inline-start: auto; }
+.sf-filter-heart[aria-pressed='true'] { color: var(--color-text); }
+@media (max-width: 960px) {
+  .sf-filter-panel.is-open > .ds-page-head { position: sticky; top: -1rem; z-index: 2; background: var(--color-surface); padding: 0.5rem 0; margin-top: -0.5rem; flex-shrink: 0; }
+  .sf-filter-panel .sf-filter-close { margin-inline-start: 0; }
+}
 .sf-filter-group details > summary { font-weight: 650; }
 .sf-filter-group details > div > button { text-align: left; font-size: 0.78rem; font-weight: 400; line-height: 1.4; }
 .sf-filter-group details > div > button[aria-pressed='true'] { font-weight: 500; }
