@@ -1,10 +1,13 @@
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { OrderPaymentBadge, resolveOrderPaymentStatus } from '../components/orders/OrderTracker'
+import { formatAmount } from '../../../shared/monetary'
 import { useEffect, useRef, useState } from 'react'
-import { Plus, UserRound, X, Search, ChevronRight } from 'lucide-react'
+import { Plus, UserRound, X, Search, ChevronRight, ArrowLeft } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useI18n } from '../contexts/I18nContext'
 import { api } from '../services/api'
 import { Button, DataTable, Field } from '../components/ui/System'
-import type { Customer } from '../../../shared/types'
+import type { Customer, Order } from '../../../shared/types'
 
 function CustomerDetails({
   customer,
@@ -157,11 +160,28 @@ function CustomerDetails({
 
 export default function CustomersPage() {
   const { hasPermission } = useAuth()
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const [rows, setRows] = useState<Customer[]>()
   const [failed, setFailed] = useState(false)
   const [mobileQuery, setMobileQuery] = useState('')
-  const [mobileSelected, setMobileSelected] = useState<string | null>(null)
+  const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const mobileSelected = params.get('customer')
+  const setMobileSelected = (id: string | null) => setParams(id ? { customer: id } : {})
+  const [editing, setEditing] = useState(false)
+  const [history, setHistory] = useState<Order[]>()
+  const [historyFailed, setHistoryFailed] = useState(false)
+  const canViewOrders = hasPermission('orders.view')
+  useEffect(() => {
+    setHistory(undefined)
+    setHistoryFailed(false)
+    if (!mobileSelected || !canViewOrders) return
+    let active = true
+    api.orders.list().then(list => {
+      if (active) setHistory(list.filter(o => o.customerId === mobileSelected).sort((a,b) => b.createdAt.localeCompare(a.createdAt)))
+    }).catch(() => { if (active) setHistoryFailed(true) })
+    return () => { active = false }
+  }, [mobileSelected, canViewOrders])
   const [creating, setCreating] = useState(false)
   const [busy, setBusy] = useState(false)
   const [bulkFeedback, setBulkFeedback] = useState<string | null>(null)
@@ -170,9 +190,9 @@ export default function CustomersPage() {
   const selectedCustomer = rows?.find(c => c.id === mobileSelected)
   useEffect(() => {
     const dialog = mobileDialogRef.current
-    if (mobileSelected && dialog && !dialog.open) dialog.showModal()
-    else if (!mobileSelected && dialog?.open) dialog.close()
-  }, [mobileSelected])
+    if (editing && dialog && !dialog.open) dialog.showModal()
+    else if (!editing && dialog?.open) dialog.close()
+  }, [editing])
   const dialogRef = useRef<HTMLDialogElement>(null)
 
   const canCreate = hasPermission('customers.create')
@@ -240,6 +260,24 @@ export default function CustomersPage() {
 .mn-customers .ds-page-head button { padding:.5rem .65rem; font-size:.8rem; box-shadow:none; }
 }
 `}</style>
+      {selectedCustomer ? (
+        <div className="ds-form">
+          <div className="ds-page-head">
+            <Button className="secondary" onClick={() => setMobileSelected(null)}><ArrowLeft size={18}/>{t('customers.title')}</Button>
+            {canEdit && <Button onClick={() => setEditing(true)}>{language === 'es' ? 'Editar' : 'Editar'}</Button>}
+          </div>
+          <div className="card ds-form" style={{padding:'1rem'}}>
+            <h2>{selectedCustomer.name}</h2>
+            {[[t('storefront.customerPhone'),selectedCustomer.phone],[t('customers.email'),selectedCustomer.email],[t('customers.document'),selectedCustomer.document],[t('storefront.address'),selectedCustomer.address?.street || selectedCustomer.address?.address || selectedCustomer.address?.line1],[t('storefront.city'),selectedCustomer.address?.city]].map(([label,value]) => <div key={label}><small>{label}</small><p>{value || '—'}</p></div>)}
+          </div>
+          {canViewOrders && <div className="ds-form">
+            <h2>{language === 'es' ? 'Historial de pedidos' : 'Histórico de pedidos'}</h2>
+            {historyFailed ? <p role="alert">{t('orders.loadError')}</p> : !history ? <p>{t('common.loading')}</p> : history.length === 0 ? <p>{language === 'es' ? 'Sin pedidos' : 'Sem pedidos'}</p> : history.map(o => <button key={o.id} type="button" className="card mn-customer-row" style={{display:'flex',alignItems:'center',gap:'.75rem',padding:'.75rem',textAlign:'start',width:'100%'}} onClick={() => navigate('/orders?order=' + encodeURIComponent(o.id) + '&customer=' + encodeURIComponent(selectedCustomer.id))}>
+              <span style={{display:'grid',gap:'.3rem',flex:1}}><strong>#{o.id.slice(0,8).toUpperCase()}</strong><small>{new Date(o.createdAt).toLocaleDateString(language === 'es' ? 'es-PY' : 'pt-BR')}</small><strong>{formatAmount(o.total,o.currency,language === 'es' ? 'es-PY' : 'pt-BR')}</strong><OrderPaymentBadge paymentStatus={resolveOrderPaymentStatus(o)} isOverdue={Boolean(o.dueDate && resolveOrderPaymentStatus(o) !== 'paid' && o.status !== 'cancelled' && new Date(o.dueDate).getTime() < Date.now())}/></span><ChevronRight size={18}/>
+            </button>)}
+          </div>}
+        </div>
+      ) : <>
       <div className="ds-page-head">
         <h1>{t('customers.title')}</h1>
         {canCreate && (
@@ -308,7 +346,7 @@ export default function CustomersPage() {
           <label className="ds-search"><Search size={18}/><input type="search" aria-label={t('common.search')} placeholder={t('common.search')} value={mobileQuery} onChange={e => setMobileQuery(e.target.value)}/></label>
           {rows.filter(c => [c.name,c.phone,c.email,c.document].some(v => String(v ?? '').toLowerCase().includes(mobileQuery.trim().toLowerCase()))).map(c => (
             <div key={c.id}>
-              <button type="button" className="card mn-customer-row" aria-haspopup="dialog" onClick={() => setMobileSelected(c.id)}>
+              <button type="button" className="card mn-customer-row" onClick={() => setMobileSelected(c.id)}>
                 <UserRound size={18}/><span><strong>{c.name}</strong><small>{c.phone || '—'}{c.document ? ' · ' + c.document : ''}</small></span><ChevronRight size={18}/>
               </button>
             </div>
@@ -317,12 +355,13 @@ export default function CustomersPage() {
         </>
       )}
 
-      <dialog ref={mobileDialogRef} className="ds-dialog mn-customer-dialog" aria-label={t('customers.title')} onClose={() => setMobileSelected(null)}>
+      </>}
+      <dialog ref={mobileDialogRef} className="ds-dialog mn-customer-dialog" aria-label={t('customers.title')} onClose={() => setEditing(false)}>
         <div className="ds-dialog-head">
           <h2>{t('customers.title')}</h2>
-          <button type="button" className="ds-icon" aria-label={t('common.close')} onClick={() => setMobileSelected(null)}><X size={18}/></button>
+          <button type="button" className="ds-icon" aria-label={t('common.close')} onClick={() => setEditing(false)}><X size={18}/></button>
         </div>
-        {selectedCustomer && <CustomerDetails key={selectedCustomer.id} customer={selectedCustomer} canEdit={canEdit} canDelete={canDelete} onUpdated={updated => setRows(prev => prev?.map(item => item.id === updated.id ? updated : item))} onDeleted={id => {setRows(prev => prev?.filter(item => item.id !== id));setMobileSelected(null)}}/>}
+        {selectedCustomer && <CustomerDetails key={selectedCustomer.id} customer={selectedCustomer} canEdit={canEdit} canDelete={canDelete} onUpdated={updated => setRows(prev => prev?.map(item => item.id === updated.id ? updated : item))} onDeleted={id => {setRows(prev => prev?.filter(item => item.id !== id));setEditing(false);setMobileSelected(null)}}/>}
       </dialog>
       {canCreate && (
         <dialog
