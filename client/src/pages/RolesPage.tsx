@@ -192,11 +192,33 @@ export default function RolesPage() {
   }
 
   return (
-    <section className="roles-page">
+    <section className="roles-page mn-roles">
+      <style>{`
+@media(max-width:640px){
+.mn-roles{min-width:0;max-width:100%}
+.mn-roles>.ds-page-head{gap:.5rem;align-items:center}
+.mn-roles>.ds-page-head h1{font-size:1.25rem}
+.mn-roles .mn-create-role{padding:.4rem .65rem;min-height:34px;font-size:.8rem;gap:.3rem;white-space:nowrap}
+.mn-roles .ds-table,.mn-roles .ds-table .ds-scroll,.mn-roles .ds-table .ds-scroll table,.mn-roles .ds-table .ds-scroll tbody{min-width:0;max-width:100%;overflow:visible;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important}
+.mn-roles .ds-table .ds-scroll table,.mn-roles .ds-table .ds-scroll tbody{display:block;width:100%}
+.mn-roles .ds-table .ds-scroll thead{display:none}
+.mn-roles .ds-table .ds-scroll tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.25rem .6rem;padding:.65rem;border:1px solid var(--color-border);border-radius:10px;margin-bottom:.45rem;background:var(--color-surface);box-shadow:none}
+.mn-roles .ds-table .ds-scroll td{display:block;padding:0!important;border:0!important;min-width:0;overflow-wrap:anywhere;font-size:.8rem;text-align:left}
+.mn-roles .ds-table .ds-scroll td:nth-child(1){grid-column:1;grid-row:1;font-weight:700;font-size:.9rem}
+.mn-roles .ds-table .ds-scroll td:nth-child(2){grid-column:1;grid-row:2;color:var(--color-text-secondary)}
+.mn-roles .ds-table .ds-scroll td:nth-child(3){grid-column:1;grid-row:3}
+.mn-roles .ds-table .ds-scroll td:nth-child(3) .mn-role-count{display:inline}
+.mn-roles .ds-table .ds-scroll td:nth-child(4){display:none}
+.mn-roles .ds-table .ds-scroll td:nth-child(5){grid-column:2;grid-row:1/span 3;align-self:center;justify-self:end}
+.mn-roles .ds-table .ds-scroll td:nth-child(5) button{min-height:32px;padding:.3rem .55rem;font-size:.8rem}
+}
+.mn-role-count{display:none}
+@media(max-width:640px){.mn-roles .mn-role-count{display:inline}}
+`}</style>
       <div className="ds-page-head">
         <h1>{t('roles.title')}</h1>
         {canCreate && (
-          <Button onClick={() => setCreating(true)}>
+          <Button className="mn-create-role" onClick={() => setCreating(true)}>
             <Plus size={17} />
             {t('roles.create')}
           </Button>
@@ -213,7 +235,7 @@ export default function RolesPage() {
           columns={[
             ['roles.name', (r) => <strong>{r.name}</strong>],
             ['roles.description', (r) => r.description],
-            ['roles.permissions', (r) => r.permissions.length],
+            ['roles.permissions', (r) => <>{r.permissions.length}<span className="mn-role-count"> {t('roles.permissions').toLowerCase()}</span></>],
             ['roles.system', (r) => t(r.isSystem ? 'common.yes' : 'common.no')],
           ]}
           details={(r) => (
