@@ -172,6 +172,14 @@ export class PlaywrightPageExtractor {
             ogCurrency:
               getMeta('meta[property="product:price:currency"]') ||
               getMeta('meta[property="og:price:currency"]'),
+            textExcerpt: (
+              document.querySelector('main')?.textContent ||
+              document.body?.textContent ||
+              ''
+            )
+              .replace(/\s+/g, ' ')
+              .trim()
+              .slice(0, 1500),
             jsonLdScripts,
           }
         })
@@ -217,6 +225,7 @@ export class PlaywrightPageExtractor {
           domain: new URL(finalUrl).hostname,
           title: domData.title || candidate.title,
           description: domData.description || candidate.snippet,
+          textExcerpt: domData.textExcerpt || '',
           brand,
           model,
           sku,

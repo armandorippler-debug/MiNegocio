@@ -40,6 +40,7 @@ export interface ExtractedPageData {
   domain: string
   title: string
   description: string
+  textExcerpt?: string
   brand: string
   model: string
   sku: string

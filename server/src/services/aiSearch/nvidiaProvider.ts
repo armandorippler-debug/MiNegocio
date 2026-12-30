@@ -260,6 +260,7 @@ export class NvidiaAiProvider implements AiProvider {
         domain: p.domain,
         title: p.title.slice(0, 300),
         description: p.description.slice(0, 1200),
+        textExcerpt: (p.textExcerpt || '').slice(0, 1500),
         brand: p.brand,
         model: p.model,
         sku: p.sku,

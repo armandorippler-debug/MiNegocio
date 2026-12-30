@@ -55,6 +55,18 @@ function scoreCandidate(urlStr: string, title: string, country: string, preferre
   if (/youtube\.com|facebook\.com|instagram\.com|pinterest\.com|tiktok\.com|wikipedia\.org/i.test(lowerUrl)) {
     score -= 40
   }
+  if (/\/(product-category|categoria|categorias|promociones|ofertas|blog|news)\b/i.test(lowerUrl)) {
+    score -= 25
+  }
+  try {
+    const pathname = new URL(urlStr).pathname
+    if (pathname === '/' || pathname === '') score -= 25
+    if (/\/(producto|product|item|p|articulo)\b/i.test(pathname) || /[A-Z]{2,}\d{2,}/i.test(pathname)) {
+      score += 25
+    }
+  } catch {
+    // ignore
+  }
   if (/precio|gs\.|guaran|comprar|especific|modelo/i.test(lowerTitle)) {
     score += 10
   }
