@@ -331,6 +331,27 @@ Antes de entregar el resultado, comprueba:
 - Estructura de las 16 columnas del CSV.`
   }, [topic, qty, photos, currency, categoryCatalogText, t])
 
+  useEffect(() => {
+    setCopied(false)
+  }, [generatedPrompt])
+
+  useEffect(() => {
+    if (!copied) return
+    const checkClipboard = async () => {
+      if (!navigator.clipboard?.readText) return
+      try {
+        const permission = await navigator.permissions.query({ name: 'clipboard-read' as PermissionName })
+        if (permission.state !== 'granted') return
+        const text = await navigator.clipboard.readText()
+        if (text !== generatedPrompt) setCopied(false)
+      } catch {
+        // Clipboard access is restricted on some browsers and local HTTP.
+      }
+    }
+    window.addEventListener('focus', checkClipboard)
+    return () => window.removeEventListener('focus', checkClipboard)
+  }, [copied, generatedPrompt])
+
   async function copyPrompt() {
     try {
       if (navigator.clipboard?.writeText) {
@@ -350,7 +371,7 @@ Antes de entregar el resultado, comprueba:
         }
       }
       setCopied(true)
-      setTimeout(() => setCopied(false), 3000)
+
     } catch {
       setCopied(false)
     }
