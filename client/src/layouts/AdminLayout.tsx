@@ -1,6 +1,6 @@
 import {useState,useEffect,useRef,type CSSProperties,type ReactNode} from 'react'
 import {Link,NavLink,useLocation} from 'react-router-dom'
-import {LogOut,PanelLeft,Menu,X,ChevronRight,Store,ArrowUpRight,MoreVertical} from 'lucide-react'
+import {LogOut,PanelLeft,Menu,X,ChevronRight,Store,ArrowUpRight} from 'lucide-react'
 import {Brand,Preferences} from '../components/ui/System'
 import {useAuth} from '../contexts/AuthContext'
 import {useI18n} from '../contexts/I18nContext'
@@ -13,7 +13,7 @@ import type {Company} from '../../../shared/types'
 export default function AdminLayout({children}:{children:ReactNode}){
  const {user,logout}=useAuth()
  const {theme}=useApp()
- const {t}=useI18n()
+ const {t,language}=useI18n()
  const {pathname}=useLocation()
  const [compact,setCompact]=useState(()=>localStorage.getItem('mn-compact')==='true')
  const [open,setOpen]=useState(false)
@@ -96,6 +96,7 @@ export default function AdminLayout({children}:{children:ReactNode}){
  .mn-admin-actions{display:contents}
  .mn-admin-actions-toggle{display:none}
  .mn-admin-actions-panel{display:contents}
+ .mn-account-email,.mn-account-heading{display:none}
  @media(max-width:640px){
   dialog.ds-sidebar.drawer[open]{display:flex;flex-direction:column;box-sizing:border-box;height:100dvh;max-height:100dvh;overflow:hidden;padding-bottom:max(12px,env(safe-area-inset-bottom));}
   dialog.ds-sidebar.drawer[open] .ds-aside-head{flex-shrink:0;}
@@ -108,12 +109,17 @@ export default function AdminLayout({children}:{children:ReactNode}){
   .mn-admin-top .ds-panel-store-btn span{overflow:hidden;text-overflow:ellipsis}
   .mn-admin-top .ds-panel-store-btn svg{flex-shrink:0}
   .mn-admin-actions{display:block;position:relative;flex-shrink:0}
-  .mn-admin-actions-toggle{display:grid}
-  .mn-admin-actions-panel{display:none;position:absolute;right:0;top:calc(100% + .5rem);width:min(240px,calc(100vw - 1.5rem));box-sizing:border-box;padding:.75rem;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-lg);box-shadow:0 8px 24px #0002}
+  .mn-admin-actions-toggle{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--color-primary-soft);color:var(--color-text);font-weight:750;font-size:.8rem;border:1px solid var(--color-border);padding:0}
+  .mn-admin-actions-panel{display:none;position:absolute;right:0;top:calc(100% + .5rem);z-index:50;width:min(280px,calc(100vw - 1.5rem));box-sizing:border-box;padding:.75rem;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-lg);box-shadow:0 8px 24px #0002}
   .mn-admin-actions-panel.is-open{display:flex;flex-direction:column;gap:.75rem}
   .mn-admin-top .mn-admin-actions-panel .ds-prefs{margin-left:0;justify-content:space-between}
   .mn-admin-actions-panel .ds-profile{border-left:0;padding-left:0;min-width:0}
-  .mn-admin-actions-panel .ds-profile div{display:flex;min-width:0;overflow-wrap:anywhere}
+  .mn-admin-actions-panel .ds-profile{order:-1;display:flex;align-items:center;gap:.65rem;padding-bottom:.75rem;border-bottom:1px solid var(--color-border)}
+  .mn-admin-actions-panel .ds-profile div{display:flex;flex-direction:column;gap:.15rem;min-width:0;overflow-wrap:anywhere}
+  .mn-admin-actions-panel .ds-profile strong{font-size:.9rem}
+  .mn-admin-actions-panel .ds-profile small{font-size:.72rem;color:var(--color-text-secondary)}
+  .mn-account-email,.mn-account-heading{display:block}
+  .mn-account-heading{font-size:.72rem;color:var(--color-text-secondary);font-weight:600}
  }
  `}</style>
  <button aria-label={t(compact?'ui.expand':'ui.collapse')} className="ds-icon ds-collapse" onClick={()=>{localStorage.setItem('mn-compact',String(!compact));setCompact(!compact)}}><PanelLeft size={21}/></button>
@@ -121,9 +127,9 @@ export default function AdminLayout({children}:{children:ReactNode}){
  <div style={{flex:1}}/>
  {storeSlug&&<Link className="ds-btn quiet ds-panel-store-btn" to={`/loja/${storeSlug}`}><Store size={16}/><span>{t('settings.myStore')}</span><ArrowUpRight size={14}/></Link>}
  <div className="mn-admin-actions" ref={actionsRef}>
- <button ref={actionsButton} type="button" className="ds-icon mn-admin-actions-toggle" aria-label={t('common.actions')} aria-expanded={actionsOpen} aria-controls="mn-admin-actions-panel" onClick={()=>setActionsOpen(v=>!v)}><MoreVertical size={21}/></button>
+ <button ref={actionsButton} type="button" className="ds-icon mn-admin-actions-toggle" aria-label={language==='es'?'Mi cuenta':'Minha conta'} aria-expanded={actionsOpen} aria-controls="mn-admin-actions-panel" onClick={()=>setActionsOpen(v=>!v)}>{user?.name?.trim().split(/\s+/).slice(0,2).map(n=>n[0]?.toUpperCase()).join('') || 'U'}</button>
  <div id="mn-admin-actions-panel" className={'mn-admin-actions-panel'+(actionsOpen?' is-open':'')}>
- <Preferences/><div className="ds-profile"><span>{user?.name.slice(0,1)}</span><div><strong>{user?.name}</strong><small>{t('roles.'+user?.role)}</small></div></div>
+ <Preferences/><div className="ds-profile"><span>{user?.name.slice(0,1)}</span><div><small className="mn-account-heading">{language==='es'?'Mi cuenta':'Minha conta'}</small><strong>{user?.name}</strong><small className="mn-account-email">{user?.email}</small><small>{t('roles.'+user?.role)}</small></div></div>
  </div></div>
  </header>
  <main key={pathname}><div className="ds-crumb">{t(user?.role==='super_admin'?'ui.platform':'ui.business')}{current&&<><ChevronRight size={14}/>{t(current[1])}</>}</div>{children}</main>
