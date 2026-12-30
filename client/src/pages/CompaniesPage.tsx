@@ -132,7 +132,10 @@ function CompanyDetails({
             </small>
           </div>
         </div>
-        <Badge status={company.status} />
+        <div style={{display:'flex',alignItems:'center',gap:'.4rem',flexWrap:'wrap'}}>
+          <Badge status={company.status} />
+          {inline && hasPermission('subscription.view') && company.plan && <span className="ds-badge" style={{textTransform:'capitalize'}}>{company.plan}</span>}
+        </div>
       </div>
 
       {canEdit ? (
