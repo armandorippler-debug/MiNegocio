@@ -994,11 +994,16 @@ export default function StorefrontPage() {
                     {language === 'es' ? 'Limpiar filtros' : 'Limpar filtros'}
                   </button>
                 )}
+                <div className="sf-mobile-filter-fab" style={{display:undefined, padding:0, border:0, background:'transparent', boxShadow:'none', gap:'8px', alignItems:'center'}}>
+                  <button type="button" aria-label={t('storefront.cart')} onClick={() => {setStep('cart'); setCartOpen(true)}} style={{position:'relative',display:'grid',placeItems:'center',width:48,height:48,borderRadius:'50%',border:0,background:'var(--color-primary)',color:'#171717',flexShrink:0}}>
+                    <ShoppingCart size={21}/>
+                    {cartCount > 0 && <span className="sf-cart-count">{cartCount}</span>}
+                  </button>
                 <button
                   type="button"
                   className="sf-mobile-filter-fab"
                   aria-expanded={mobileFiltersOpen}
-                  style={{background:"var(--color-primary)",color:"#171717",borderColor:"var(--color-primary)"}}
+                  style={{position:"static",display:"flex",background:"var(--color-primary)",color:"#171717",borderColor:"var(--color-primary)"}}
                   onClick={() => {
                     setMobileFiltersOpen((v) => {
                       const next = !v
@@ -1015,6 +1020,7 @@ export default function StorefrontPage() {
                       : ''}
                   </span>
                 </button>
+                </div>
               </div>
 
               {!filtered.length ? (
