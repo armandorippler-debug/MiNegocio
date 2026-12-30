@@ -908,9 +908,11 @@ export default function StorefrontPage() {
           </p>
         ) : searchMode ? (
           <section className="sf-search-layout">
+            {mobileFiltersOpen && <button type="button" className="sf-filter-backdrop" aria-label={t('common.close')} onClick={() => setMobileFiltersOpen(false)} />}
             <aside className={`sf-filter-panel${mobileFiltersOpen ? ' is-open' : ''}`}>
               <div className="ds-page-head">
                 <strong>{t('common.filter')}</strong>
+                <button type="button" className="sf-filter-close ds-icon" aria-label={t('common.close')} onClick={() => setMobileFiltersOpen(false)}><X size={18}/></button>
                 {(query || categoryId || brand || onlyFavorites) && (
                   <button
                     type="button"
@@ -957,21 +959,19 @@ export default function StorefrontPage() {
                   >
                     {t('storefront.allCategories')}
                   </button>
-                  {categories.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      className="sf-filter-btn"
-                      aria-pressed={categoryId === c.id}
-                      onClick={() => {
-                        setCategoryId(c.id)
-                        setMobileFiltersOpen(false)
-                      }}
-                    >
-                      {c.name}
-                    </button>
-                  ))}
-                </div>
+                  {categories.filter(c => !c.parentId || !categories.some(p => p.id === c.parentId)).map(c => {
+                    const children = categories.filter(p => p.parentId === c.id)
+                    const selectCategory = (id: string) => { setCategoryId(id); setMobileFiltersOpen(false) }
+                    return children.length ? (
+                      <details key={c.id} open={categoryId === c.id || children.some(p => p.id === categoryId) || undefined}>
+                        <summary className="sf-filter-btn" style={{cursor:'pointer'}}>{c.name}</summary>
+                        <div style={{display:'grid',gap:2,paddingInlineStart:12}}>
+                          <button type="button" className="sf-filter-btn" aria-pressed={categoryId === c.id} onClick={() => selectCategory(c.id)}>{t('storefront.allCategories')} · {c.name}</button>
+                          {children.map(p => <button key={p.id} type="button" className="sf-filter-btn" aria-pressed={categoryId === p.id} onClick={() => selectCategory(p.id)}>{p.name}</button>)}
+                        </div>
+                      </details>
+                    ) : <button key={c.id} type="button" className="sf-filter-btn" aria-pressed={categoryId === c.id} onClick={() => selectCategory(c.id)}>{c.name}</button>
+                  })}                </div>
               )}
 
               {store?.settings.brandMode !== 'single' && brands.length > 0 && (
@@ -1021,7 +1021,7 @@ export default function StorefrontPage() {
                   onClick={() => {
                     setMobileFiltersOpen((v) => {
                       const next = !v
-                      if (next) window.scrollTo({ top: 0, behavior: 'smooth' })
+                      
                       return next
                     })
                   }}
