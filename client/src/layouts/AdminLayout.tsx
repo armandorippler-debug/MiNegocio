@@ -56,6 +56,7 @@ export default function AdminLayout({children}:{children:ReactNode}){
   return()=>window.removeEventListener('mn-company-updated',onCompanyUpdated)
  },[user?.companyId])
  function sidebar(small:boolean){
+ const visibleEntries=small?entries.filter(([path])=>path!=='/reports'):entries
  const brandNode=company?(
   <div className="ds-brand">
    {company.settings.panelLogo?(
@@ -70,10 +71,10 @@ export default function AdminLayout({children}:{children:ReactNode}){
  ):<Brand/>
  return <><div className="ds-aside-head">{brandNode}{small&&<button className="ds-icon" aria-label={t('common.close')} onClick={()=>setOpen(false)}><X/></button>}</div>
  <nav aria-label={t('ui.navigation')}>
- {entries.map(([path,key,Icon,group],i)=><div key={path}>
- {entries[i-1]?.[3]!==group&&<h3>{t('ui.'+group)}</h3>}
+ {visibleEntries.map(([path,key,Icon,group],i)=><div key={path}>
+ {visibleEntries[i-1]?.[3]!==group&&<h3>{t('ui.'+group)}</h3>}
  <NavLink end title={t(key)} aria-label={t(key)} to={path} onClick={()=>setOpen(false)}><Icon size={19}/><span>{t(key)}</span></NavLink></div>)}
- {!entries.length&&<p>{t('ui.empty')}</p>}
+ {!visibleEntries.length&&<p>{t('ui.empty')}</p>}
  </nav>
  <button className="btn-logout" title={t('auth.logout')} aria-label={t('auth.logout')} onClick={logout}><LogOut size={19}/><span>{t('auth.logout')}</span></button></>
  }
