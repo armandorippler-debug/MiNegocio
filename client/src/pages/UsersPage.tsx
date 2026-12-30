@@ -560,7 +560,8 @@ export default function UsersPage() {
 @media(max-width:640px){
 .mn-users .mn-user-profile{min-width:0;max-width:100%;overflow-wrap:anywhere}
 .mn-users .mn-user-profile>.ds-page-head{display:flex;justify-content:flex-start;gap:.5rem;align-items:center;margin-bottom:1rem}
-.mn-users .mn-user-profile h1{font-size:1.15rem}
+.mn-users .mn-user-profile h1{font-size:1.15rem;margin:0}
+.mn-users .mn-profile-back{display:grid;place-items:center;width:36px;height:36px;min-height:36px;padding:0;flex:0 0 36px;background:transparent;border:0;box-shadow:none;color:var(--color-text)}
 .mn-users .mn-user-profile .ds-form,.mn-users .mn-user-profile .ds-field,.mn-users .mn-user-profile .ds-kv dd{min-width:0;max-width:100%}
 .mn-users .mn-user-profile .ds-form-grid{grid-template-columns:minmax(0,1fr)!important}
 .mn-users .mn-user-profile input,.mn-users .mn-user-profile select{max-width:100%;min-width:0}
@@ -592,7 +593,7 @@ export default function UsersPage() {
       {profile ? (
         <div className="mn-user-profile">
           <div className="ds-page-head">
-            <Button className="quiet" onClick={() => setProfileId(null)}><ArrowLeft size={18}/>{language === 'es' ? 'Volver' : 'Voltar'}</Button>
+            <button type="button" className="ds-icon mn-profile-back" aria-label={language === 'es' ? 'Volver' : 'Voltar'} onClick={() => setProfileId(null)}><ArrowLeft size={20}/></button>
             <h1>{language === 'es' ? 'Perfil del usuario' : 'Perfil do usuário'}</h1>
           </div>
           <UserDetails key={profile.id} target={profile} allUsers={rows ?? []} roles={roles} catalog={catalog}
