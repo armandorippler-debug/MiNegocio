@@ -1,6 +1,6 @@
 import {useState,useEffect,useRef,type CSSProperties,type ReactNode} from 'react'
 import {Link,NavLink,useLocation} from 'react-router-dom'
-import {LogOut,PanelLeft,Menu,X,ChevronRight,Store,ArrowUpRight,ArrowLeft} from 'lucide-react'
+import {LogOut,PanelLeft,Menu,X,ChevronRight,Store,ArrowUpRight,ArrowLeft,Camera} from 'lucide-react'
 import {Brand,Preferences} from '../components/ui/System'
 import {useAuth} from '../contexts/AuthContext'
 import {useI18n} from '../contexts/I18nContext'
@@ -19,6 +19,23 @@ export default function AdminLayout({children}:{children:ReactNode}){
  const [open,setOpen]=useState(false)
  const [actionsOpen,setActionsOpen]=useState(false)
  const [accountOpen,setAccountOpen]=useState(false)
+ const avatarKey=user?.id?'mn-avatar:'+user.id:null
+ const [avatar,setAvatar]=useState('')
+ const [avatarError,setAvatarError]=useState('')
+ const avatarInput=useRef<HTMLInputElement>(null)
+ useEffect(()=>{setAvatar(avatarKey?localStorage.getItem(avatarKey)||'':'');setAvatarError('')},[avatarKey])
+ const initials=user?.name?.trim().split(/\s+/).slice(0,2).map(n=>n[0]?.toUpperCase()).join('')||'U'
+ function saveAvatar(value:string){
+  if(!avatarKey)return
+  try{if(value)localStorage.setItem(avatarKey,value);else localStorage.removeItem(avatarKey);setAvatar(value);setAvatarError('')}catch{setAvatarError(language==='es'?'No se pudo guardar la foto':'Não foi possível salvar a foto')}
+ }
+ function chooseAvatar(file?:File){
+  if(!file)return
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10*1024*1024){setAvatarError(language==='es'?'Elige JPG, PNG o WebP de hasta 10 MB':'Escolha JPG, PNG ou WebP de até 10 MB');return}
+  const url=URL.createObjectURL(file),img=new Image()
+  img.onload=()=>{try{const canvas=document.createElement('canvas');canvas.width=canvas.height=256;const side=Math.min(img.width,img.height);const ctx=canvas.getContext('2d');if(!ctx)throw Error();ctx.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,256,256);saveAvatar(canvas.toDataURL('image/jpeg',.85))}catch{setAvatarError(language==='es'?'Imagen inválida':'Imagem inválida')}finally{URL.revokeObjectURL(url)}}
+  img.onerror=()=>{URL.revokeObjectURL(url);setAvatarError(language==='es'?'Imagen inválida':'Imagem inválida')};img.src=url
+ }
  const actionsRef=useRef<HTMLDivElement>(null)
  const actionsButton=useRef<HTMLButtonElement>(null)
  const [company,setCompany]=useState<{
@@ -103,6 +120,15 @@ export default function AdminLayout({children}:{children:ReactNode}){
  .mn-account-page .ds-page-head{justify-content:flex-start;gap:.5rem}
  .mn-account-page .ds-page-head h1{margin:0}
  .mn-account-page .ds-form{overflow-wrap:anywhere}
+ .mn-avatar-img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+ .mn-account-photo{display:flex;flex-direction:column;align-items:center;gap:.5rem;margin-bottom:.75rem}
+ .mn-account-photo-circle{position:relative;width:88px;height:88px;border-radius:50%;display:grid;place-items:center;background:var(--color-primary-soft);color:var(--color-text);font-size:1.6rem;font-weight:700}
+ .mn-account-camera{position:absolute;bottom:0;right:0;border-radius:50%;width:32px;height:32px;display:grid;place-items:center;background:var(--color-surface);border:1px solid var(--color-border);color:var(--color-text);cursor:pointer}
+ .mn-account-page .ds-form small{font-size:.75rem;color:var(--color-text-secondary)}
+ .mn-account-page .ds-form{font-size:.9rem}
+ .mn-account-page .ds-page-head .ds-icon{border:0;background:transparent}
+ .mn-admin-actions-toggle{overflow:hidden}
+ @media(max-width:640px){.mn-account-page{width:100%;max-width:none}.mn-account-page .ds-form{padding:1rem}}
  @media(max-width:640px){
   dialog.ds-sidebar.drawer[open]{display:flex;flex-direction:column;box-sizing:border-box;height:100dvh;max-height:100dvh;overflow:hidden;padding-bottom:max(12px,env(safe-area-inset-bottom));}
   dialog.ds-sidebar.drawer[open] .ds-aside-head{flex-shrink:0;}
@@ -134,14 +160,14 @@ export default function AdminLayout({children}:{children:ReactNode}){
  <div style={{flex:1}}/>
  {storeSlug&&<Link className="ds-btn quiet ds-panel-store-btn" to={`/loja/${storeSlug}`}><Store size={16}/><span>{t('settings.myStore')}</span><ArrowUpRight size={14}/></Link>}
  <div className="mn-admin-actions" ref={actionsRef}>
- <button ref={actionsButton} type="button" className="ds-icon mn-admin-actions-toggle" aria-label={language==='es'?'Mi cuenta':'Minha conta'} aria-expanded={actionsOpen} aria-controls="mn-admin-actions-panel" onClick={()=>setActionsOpen(v=>!v)}>{user?.name?.trim().split(/\s+/).slice(0,2).map(n=>n[0]?.toUpperCase()).join('') || 'U'}</button>
+ <button ref={actionsButton} type="button" className="ds-icon mn-admin-actions-toggle" aria-label={language==='es'?'Mi cuenta':'Minha conta'} aria-expanded={actionsOpen} aria-controls="mn-admin-actions-panel" onClick={()=>setActionsOpen(v=>!v)}>{avatar?<img className="mn-avatar-img" src={avatar} alt=""/>:initials}</button>
  <div id="mn-admin-actions-panel" className={'mn-admin-actions-panel'+(actionsOpen?' is-open':'')}>
- <Preferences/><div className="ds-profile mn-account-trigger" role="button" tabIndex={0} onClick={()=>{setAccountOpen(true);setActionsOpen(false)}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setAccountOpen(true);setActionsOpen(false)}}}><span>{user?.name.slice(0,1)}</span><div><small className="mn-account-heading">{language==='es'?'Mi cuenta':'Minha conta'}</small><strong>{user?.name}</strong><small className="mn-account-email">{user?.email}</small><small>{t('roles.'+user?.role)}</small></div><ChevronRight className="mn-account-chevron" size={18}/></div>
+ <Preferences/><div className="ds-profile mn-account-trigger" role="button" tabIndex={0} onClick={()=>{setAccountOpen(true);setActionsOpen(false)}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setAccountOpen(true);setActionsOpen(false)}}}><span>{avatar?<img className="mn-avatar-img" src={avatar} alt=""/>:initials}</span><div><small className="mn-account-heading">{language==='es'?'Mi cuenta':'Minha conta'}</small><strong>{user?.name}</strong><small className="mn-account-email">{user?.email}</small><small>{t('roles.'+user?.role)}</small></div><ChevronRight className="mn-account-chevron" size={18}/></div>
  </div></div>
  </header>
  <main key={pathname}><div className="ds-crumb">{t(user?.role==='super_admin'?'ui.platform':'ui.business')}{accountOpen?<><ChevronRight size={14}/>{language==='es'?'Mi cuenta':'Minha conta'}</>:current&&<><ChevronRight size={14}/>{t(current[1])}</>}</div>{accountOpen ? <section className="mn-account-page">
  <div className="ds-page-head"><button type="button" className="ds-icon" aria-label={language==='es'?'Volver':'Voltar'} onClick={()=>setAccountOpen(false)}><ArrowLeft size={20}/></button><h1>{language==='es'?'Mi cuenta':'Minha conta'}</h1></div>
- <div className="card ds-form"><div className="ds-profile"><span>{user?.name.slice(0,1)}</span><div><strong>{user?.name}</strong><small>{t('roles.'+user?.role)}</small></div></div>
+ <div className="card ds-form"><div className="mn-account-photo"><div className="mn-account-photo-circle">{avatar?<img className="mn-avatar-img" src={avatar} alt=""/>:initials}<button type="button" className="mn-account-camera" aria-label={language==='es'?'Cambiar foto':'Trocar foto'} onClick={()=>avatarInput.current?.click()}><Camera size={16}/></button></div><input ref={avatarInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={e=>{chooseAvatar(e.target.files?.[0]);e.target.value=''}}/>{avatar&&<button type="button" className="ds-btn quiet" onClick={()=>saveAvatar('')}>{language==='es'?'Quitar foto':'Remover foto'}</button>}<small>{language==='es'?'Foto guardada en este dispositivo':'Foto salva neste dispositivo'}</small>{avatarError&&<small role="alert">{avatarError}</small>}</div>
  <div><small>{language==='es'?'Nombre':'Nome'}</small><div>{user?.name}</div></div>
  <div><small>Email</small><div>{user?.email}</div></div>
  <div><small>{language==='es'?'Teléfono':'Telefone'}</small><div>{user?.phone || '—'}</div></div>
