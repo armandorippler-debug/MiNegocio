@@ -257,15 +257,18 @@ function StoreProductCard({
 
 type StorefrontReturnState = { query: string; draftQuery: string; categoryId: string; brand: string; onlyFavorites: boolean; searchMode: boolean; scrollY: number }
 const storefrontReturnStates = new Map<string, StorefrontReturnState>()
+const storefrontCatalogCache = new Map<string, Awaited<ReturnType<typeof api.storefront.get>>>()
 
 export default function StorefrontPage() {
   const { slug = '' } = useParams()
   const [returnState] = useState(() => storefrontReturnStates.get(slug))
   const restorePending = useRef(Boolean(returnState))
+  const focusSearchRequested = useRef(false)
   const { t, language } = useI18n()
   const { user, hasPermission } = useAuth()
 
-  const [loading, setLoading] = useState(true)
+  const [cachedCatalog] = useState(() => returnState ? storefrontCatalogCache.get(slug) : undefined)
+  const [loading, setLoading] = useState(!cachedCatalog)
   const [notFound, setNotFound] = useState(false)
   const [store, setStore] = useState<{
     id: string
@@ -275,9 +278,9 @@ export default function StorefrontPage() {
     currency: Currency
     language: Language
     settings: CompanySettings
-  } | null>(null)
-  const [categories, setCategories] = useState<Category[]>([])
-  const [products, setProducts] = useState<PublicProduct[]>([])
+  } | null>(cachedCatalog?.store ?? null)
+  const [categories, setCategories] = useState<Category[]>(cachedCatalog?.categories ?? [])
+  const [products, setProducts] = useState<PublicProduct[]>(cachedCatalog?.products ?? [])
 
   const [query, setQuery] = useState(returnState?.query ?? '')
   const [draftQuery, setDraftQuery] = useState(returnState?.draftQuery ?? '')
@@ -366,21 +369,28 @@ export default function StorefrontPage() {
   }, [searchMode])
 
   useEffect(() => {
-    setLoading(true)
+    let active = true
+    const cached = returnState ? storefrontCatalogCache.get(slug) : undefined
+    setLoading(!cached)
     setNotFound(false)
     api.storefront
       .get(slug)
       .then((data) => {
+        if (!active) return
+        storefrontCatalogCache.clear()
+        storefrontCatalogCache.set(slug, data)
         setStore(data.store)
         setCategories(data.categories)
         setProducts(data.products)
         setLoading(false)
       })
       .catch(() => {
-        setNotFound(true)
+        if (!active) return
+        if (!cached) setNotFound(true)
         setLoading(false)
       })
-  }, [slug])
+    return () => { active = false }
+  }, [slug, returnState])
 
   useEffect(() => {
     loadedCartKeyRef.current = cartKey
@@ -808,7 +818,7 @@ export default function StorefrontPage() {
                   type="text"
                   inputMode="search"
                   style={{flex:1,minWidth:0,width:0}}
-                  autoFocus={!onlyFavorites}
+                  ref={(element) => { if (element && focusSearchRequested.current) { focusSearchRequested.current = false; element.focus({ preventScroll: true }) } }}
                   value={draftQuery}
                   placeholder={t('common.search')}
                   aria-label={t('common.search')}
@@ -849,6 +859,7 @@ export default function StorefrontPage() {
                     aria-label={t('common.search')}
                     title={t('common.search')}
                     onClick={() => {
+                      focusSearchRequested.current = true
                       setOnlyFavorites(false)
                       setSearchMode(true)
                     }}
