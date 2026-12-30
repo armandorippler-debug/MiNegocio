@@ -447,7 +447,7 @@ function UserDetails({
 
 export default function UsersPage() {
   const { user: currentUser, hasPermission } = useAuth()
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const [rows, setRows] = useState<User[]>()
   const [roles, setRoles] = useState<Role[]>([])
   const [catalog, setCatalog] = useState<PermissionItem[]>([])
@@ -552,18 +552,45 @@ export default function UsersPage() {
   }
 
   return (
-    <section className="users-page">
+    <section className="users-page mn-users">
+      <style>{`
+.mn-users .mn-invite-short{display:none}
+@media(max-width:640px){
+.mn-users{min-width:0;max-width:100%}
+.mn-users>.ds-page-head{gap:.5rem;align-items:center}
+.mn-users>.ds-page-head h1{font-size:1.25rem}
+.mn-users .mn-invite{padding:.4rem .65rem;min-height:34px;font-size:.8rem;gap:.3rem;white-space:nowrap}
+.mn-users .mn-invite-long{display:none}
+.mn-users .mn-invite-short{display:inline}
+.mn-users>.sf-editor-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:.5rem;margin-bottom:.65rem!important}
+.mn-users>.sf-editor-tabs button{flex:0 0 auto;white-space:nowrap;font-size:.78rem;padding:.45rem .2rem;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--color-text-secondary);box-shadow:none}
+.mn-users>.sf-editor-tabs button[aria-selected=true]{border-bottom-color:var(--color-primary);color:var(--color-text);background:transparent}
+.mn-users .ds-table,.mn-users .ds-scroll{min-width:0;max-width:100%;overflow:visible}
+.mn-users .ds-table .ds-scroll table,.mn-users .ds-table .ds-scroll tbody{display:block;width:100%;min-width:0}
+.mn-users .ds-table .ds-scroll thead{display:none}
+.mn-users .ds-table .ds-scroll tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.2rem .6rem;padding:.65rem;border:1px solid var(--color-border);border-radius:10px;margin-bottom:.45rem;background:var(--color-surface)}
+.mn-users .ds-table .ds-scroll td{display:block;padding:0!important;border:0!important;min-width:0;overflow-wrap:anywhere;font-size:.8rem;text-align:left}
+.mn-users .ds-table .ds-scroll td:nth-child(1){grid-column:1;grid-row:1;font-weight:700;font-size:.9rem}
+.mn-users .ds-table .ds-scroll td:nth-child(2){grid-column:1;grid-row:2;color:var(--color-text-secondary)}
+.mn-users .ds-table .ds-scroll td:nth-child(3){grid-column:1;grid-row:3}
+.mn-users .ds-table .ds-scroll td:nth-child(4){grid-column:2;grid-row:1;justify-self:end}
+.mn-users .ds-table .ds-scroll td:nth-child(5){grid-column:2;grid-row:2/span 2;align-self:center;justify-self:end}
+.mn-users .ds-table .ds-scroll td:nth-child(5) button{min-height:32px;padding:.3rem .55rem;font-size:.8rem}
+}
+`}</style>
       <div className="ds-page-head">
         <h1>{t('users.title')}</h1>
         {canCreate && (
           <Button
+            className="mn-invite"
             onClick={() => {
               setCreatedInviteUrl(null)
               setInviting(true)
             }}
           >
             <Plus size={17} />
-            {t('users.invite')}
+            <span className="mn-invite-long">{t('users.invite')}</span>
+            <span className="mn-invite-short">{language === 'es' ? 'Invitar' : 'Convidar'}</span>
           </Button>
         )}
       </div>
