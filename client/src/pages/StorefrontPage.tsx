@@ -1646,7 +1646,7 @@ export default function StorefrontPage() {
 
       <dialog
         ref={cartDialogRef}
-        className="ds-dialog wide"
+        className={`ds-dialog wide${step === 'cart' && cart.length ? ' sf-cart-dialog' : ''}`}
         aria-label={t('storefront.cart')}
         onClose={() => setCartOpen(false)}
       >
@@ -1658,9 +1658,9 @@ export default function StorefrontPage() {
                 ? t('storefront.proceedCheckout')
                 : t('storefront.orderSuccessTitle')}
           </h2>
-          <Button className="quiet" onClick={() => setCartOpen(false)}>
-            {t('common.close')}
-          </Button>
+          <button type="button" className="ds-icon" aria-label={t('common.close')} onClick={() => setCartOpen(false)}>
+            <X size={20} />
+          </button>
         </div>
 
         {step === 'done' && (createdOrderId || createdQuoteId) ? (
@@ -1714,6 +1714,20 @@ export default function StorefrontPage() {
           </p>
         ) : step === 'cart' ? (
           <>
+            <style>{`
+            .sf-cart-dialog[open]{display:flex;flex-direction:column;box-sizing:border-box;max-width:calc(100vw - 24px);max-height:85dvh;overflow:hidden}
+            .sf-cart-dialog .ds-dialog-head,.sf-cart-dialog .sf-cart-summary,.sf-cart-dialog .ds-form-actions{flex-shrink:0}
+            .sf-cart-dialog .sf-cart-list{min-height:0;overflow-y:auto;overflow-x:hidden;flex:1 1 auto}
+            .sf-cart-dialog .sf-cart-item{grid-template-columns:48px minmax(0,1fr);gap:.5rem;padding-block:.6rem}
+            .sf-cart-dialog .sf-cart-thumb{width:48px;height:48px;box-sizing:border-box}
+            .sf-cart-dialog .sf-cart-bottom{flex-wrap:wrap;gap:.35rem}
+            .sf-cart-dialog .sf-cart-price{font-size:.85rem;white-space:normal;overflow-wrap:anywhere}
+            .sf-cart-dialog .ds-qty{flex-shrink:0}
+            .sf-cart-dialog .ds-qty button{width:30px}
+            .sf-cart-dialog .ds-qty span{min-width:24px}
+            .sf-cart-dialog .sf-cart-summary dd{margin-inline-start:0;text-align:end;overflow-wrap:anywhere;min-width:0}
+            .sf-cart-dialog .sf-cart-title{min-width:0;overflow-wrap:anywhere}
+            `}</style>
             <div className="sf-cart-list">
               {cart.map((item) => {
                 const itemName = item.product.translations?.[language]?.name || item.product.name
