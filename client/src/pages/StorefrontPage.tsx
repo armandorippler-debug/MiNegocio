@@ -951,7 +951,21 @@ export default function StorefrontPage() {
                     const children = categories.filter(p => p.parentId === c.id)
                     const selectCategory = (id: string) => { setCategoryId(id); setMobileFiltersOpen(false) }
                     return children.length ? (
-                      <details key={c.id} open={categoryId === c.id || children.some(p => p.id === categoryId) || undefined}>
+                      <details key={c.id} open={categoryId === c.id || children.some(p => p.id === categoryId) || undefined} onToggle={event => {
+                        const section = event.currentTarget
+                        const panel = section.closest<HTMLElement>('.sf-filter-panel.is-open')
+                        if (!section.open || !panel || !window.matchMedia('(max-width: 960px)').matches) return
+                        requestAnimationFrame(() => {
+                          if (!section.open || !section.isConnected) return
+                          const header = panel.querySelector('.ds-page-head')
+                          const bounds = panel.getBoundingClientRect()
+                          const top = Math.max(bounds.top, header?.getBoundingClientRect().bottom ?? bounds.top) + 8
+                          const rect = section.getBoundingClientRect()
+                          if (rect.bottom > bounds.bottom || rect.top < top) {
+                            panel.scrollBy({top: rect.top - top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'})
+                          }
+                        })
+                      }}>
                         <summary className="sf-filter-btn" style={{cursor:'pointer'}}>{c.name}</summary>
                         <div style={{display:'grid',gap:2,paddingInlineStart:12}}>
                           <button type="button" className="sf-filter-btn" aria-pressed={categoryId === c.id} onClick={() => selectCategory(c.id)}>{t('storefront.allCategories')} · {c.name}</button>
