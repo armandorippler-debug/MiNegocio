@@ -913,23 +913,7 @@ export default function StorefrontPage() {
               <div className="ds-page-head">
                 <strong>{t('common.filter')}</strong>
                 
-                {(query || categoryId || brand || onlyFavorites) && (
-                  <button
-                    type="button"
-                    className="sf-filter-btn"
-                    style={{ width: 'auto', padding: '0.25rem 0.5rem', fontSize: '0.78rem' }}
-                    onClick={() => {
-                      setQuery('')
-                      setCategoryId('')
-                      setBrand('')
-                      setOnlyFavorites(false)
-                      setMobileFiltersOpen(false)
-                    }}
-                  >
-                    {t('common.cancel')}
-                  </button>
-                )}
-              <button type="button" className="ds-icon sf-filter-heart" aria-label={t('storefront.favoritesFilter')} title={t('storefront.favoritesFilter')} aria-pressed={onlyFavorites} onClick={() => {setOnlyFavorites(v => !v); setMobileFiltersOpen(false)}}><Heart size={18} fill={onlyFavorites ? 'currentColor' : 'none'}/></button>
+                <button type="button" className="ds-icon sf-filter-heart" aria-label={t('storefront.favoritesFilter')} title={t('storefront.favoritesFilter')} aria-pressed={onlyFavorites} onClick={() => {setOnlyFavorites(v => !v); setMobileFiltersOpen(false)}}><Heart size={18} fill={onlyFavorites ? 'currentColor' : 'none'}/></button>
                 <button type="button" className="sf-filter-close ds-icon" aria-label={t('common.close')} onClick={() => setMobileFiltersOpen(false)}><X size={18}/></button>
               </div>
 
@@ -1015,6 +999,11 @@ export default function StorefrontPage() {
                     {query.trim() ? `"${query.trim()}"` : t('storefront.navShop')} ({filtered.length})
                   </h2>
                 </div>
+                {(categoryId || brand || onlyFavorites) && (
+                  <button type="button" className="sf-filter-btn" style={{width:'auto', fontSize:'0.8rem'}} onClick={() => {setCategoryId(''); setBrand(''); setOnlyFavorites(false)}}>
+                    {language === 'es' ? 'Limpiar filtros' : 'Limpar filtros'}
+                  </button>
+                )}
                 <button
                   type="button"
                   className="sf-mobile-filter-fab"
