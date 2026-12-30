@@ -7,6 +7,8 @@ import {
   ChevronRight,
   Clock,
   Heart,
+  Globe2,
+  ChevronDown,
   MessageCircle,
   Package,
   Palette,
@@ -25,7 +27,7 @@ import {
 import { useI18n } from '../contexts/I18nContext'
 import { useAuth } from '../contexts/AuthContext'
 import { api } from '../services/api'
-import { Button, Field, Preferences } from '../components/ui/System'
+import { Button, Field } from '../components/ui/System'
 import { StoreBrand } from '../components/ui/StoreBrand'
 import { useStoreTabMeta } from '../utils/storeTabMeta'
 import { cartStorageKey, favoritesStorageKey } from '../utils/storeKeys'
@@ -54,6 +56,28 @@ interface CartItem {
   variantLabel: string | null
   unitPrice: number
   quantity: number
+}
+
+function StoreLanguagePicker() {
+  const { t, language, setLanguage } = useI18n()
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const outside = (event: PointerEvent) => { if (!ref.current?.contains(event.target as Node)) setOpen(false) }
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', escape)
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape) }
+  }, [open])
+  return <div ref={ref} style={{position:'relative',flexShrink:0}}>
+    <button type="button" aria-label={t('common.language')} aria-expanded={open} onClick={() => setOpen(!open)} style={{display:'flex',alignItems:'center',gap:3,border:0,background:'transparent',color:'inherit',padding:'4px',cursor:'pointer',fontSize:12,fontWeight:650}}>
+      <Globe2 size={17}/>{language === 'es' ? 'ES' : 'PT'}<ChevronDown size={12}/>
+    </button>
+    {open && <div style={{position:'absolute',top:'calc(100% + 8px)',right:0,zIndex:1000,minWidth:130,background:'var(--color-surface)',color:'var(--color-text)',border:'1px solid var(--color-border)',borderRadius:10,boxShadow:'0 6px 20px #0002',padding:4}}>
+      {(['es','pt-BR'] as const).map(value => <button key={value} type="button" aria-pressed={language === value} onClick={() => {setLanguage(value);setOpen(false)}} style={{display:'flex',alignItems:'center',justifyContent:'space-between',width:'100%',gap:8,padding:'9px 8px',border:0,borderRadius:6,background:'transparent',color:'inherit',textAlign:'left',cursor:'pointer',fontSize:13}}>{value === 'es' ? 'Español' : 'Português'}{language === value && <CheckCircle2 size={14}/>}</button>)}
+    </div>}
+  </div>
 }
 
 function StoreProductCard({
@@ -817,7 +841,7 @@ export default function StorefrontPage() {
                     <Search size={18} />
                   </button>
                 )}
-                <Preferences showTheme={false} />
+                <StoreLanguagePicker />
                 {store && (
                   <button
                     type="button"
