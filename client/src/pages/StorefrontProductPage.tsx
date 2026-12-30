@@ -130,6 +130,7 @@ export default function StorefrontProductPage() {
     Promise.all([api.storefront.get(slug), api.storefront.product(slug, id)])
       .then(([storeData, prodData]) => {
         setStore(storeData.store)
+        try { sessionStorage.setItem('sf-loading-brand:' + slug, JSON.stringify({ logo: storeData.store.settings.logoWide || storeData.store.settings.logo, name: storeData.store.name })) } catch { /* storage unavailable */ }
         setProduct(prodData)
         setVariantId(prodData.variants[0]?.id ?? '')
         setLoading(false)
@@ -227,7 +228,17 @@ export default function StorefrontProductPage() {
         } as CSSProperties)
       : undefined
 
-  if (loading || (!notFound && store?.slug !== slug)) return <div role="status" aria-live="polite" style={{minHeight:'100dvh',display:'grid',placeItems:'center',background:'#f4f4f5',color:'#52525b',fontSize:14}}>{t('common.loading')}</div>
+  if (loading || (!notFound && store?.slug !== slug)) {
+    let branding: { logo?: string; name?: string } = {}
+    try { branding = JSON.parse(sessionStorage.getItem('sf-loading-brand:' + slug) || '{}') } catch { /* storage unavailable */ }
+    const logo = store?.slug === slug ? (store.settings.logoWide || store.settings.logo) : branding.logo
+    return <div role="status" aria-live="polite" style={{minHeight:'100dvh',display:'grid',placeItems:'center',background:'#f4f4f5',color:'#52525b',fontSize:14}}>
+      <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:18,textAlign:'center',padding:24}}>
+        {logo ? <img src={logo} alt={branding.name || store?.name || ''} style={{width:150,maxWidth:'55vw',height:80,objectFit:'contain'}} /> : <strong style={{fontSize:22}}>{branding.name || slug}</strong>}
+        <span>{t('common.loading')}</span>
+      </div>
+    </div>
+  }
 
   return (
     <div className="ds sf-page" data-theme="light" style={whiteLabelStyle}>
