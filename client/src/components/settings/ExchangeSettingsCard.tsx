@@ -181,6 +181,7 @@ export function ExchangeSettingsCard() {
             </div>
 
             <div
+              className="mn-exchange-simulator"
               style={{
                 padding: '0.875rem',
                 borderRadius: '12px',
