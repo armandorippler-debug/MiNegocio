@@ -903,7 +903,7 @@ export default function StorefrontPage() {
               <div className="ds-page-head">
                 <strong>{t('common.filter')}</strong>
                 
-                <button type="button" className="ds-icon sf-filter-heart" aria-label={t('storefront.favoritesFilter')} title={t('storefront.favoritesFilter')} aria-pressed={onlyFavorites} onClick={() => {setOnlyFavorites(v => !v); setMobileFiltersOpen(false)}}><Heart size={18} fill={onlyFavorites ? 'currentColor' : 'none'}/></button>
+                <button type="button" className="ds-icon sf-filter-heart" aria-label={t('storefront.favoritesFilter')} title={t('storefront.favoritesFilter')} aria-pressed={onlyFavorites} onClick={() => {setOnlyFavorites(v => !v); setMobileFiltersOpen(false); requestAnimationFrame(() => document.getElementById('sf-search-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))}}><Heart size={18} fill={onlyFavorites ? 'currentColor' : 'none'}/></button>
                 <button type="button" className="sf-filter-close ds-icon" aria-label={t('common.close')} onClick={() => setMobileFiltersOpen(false)}><X size={18}/></button>
               </div>
 
@@ -923,7 +923,7 @@ export default function StorefrontPage() {
                   </button>
                   {categories.filter(c => !c.parentId || !categories.some(p => p.id === c.parentId)).map(c => {
                     const children = categories.filter(p => p.parentId === c.id)
-                    const selectCategory = (id: string) => { setCategoryId(id); setMobileFiltersOpen(false) }
+                    const selectCategory = (id: string) => { setCategoryId(id); setMobileFiltersOpen(false); requestAnimationFrame(() => document.getElementById('sf-search-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' })) }
                     return children.length ? (
                       <details key={c.id} open={categoryId === c.id || children.some(p => p.id === categoryId) || undefined} onToggle={event => {
                         const section = event.currentTarget
@@ -983,7 +983,7 @@ export default function StorefrontPage() {
             </aside>
 
             <div className="ds-form">
-              <div className="sf-section-head">
+              <div className="sf-section-head" id="sf-search-results">
                 <div>
                   <h2>
                     {query.trim() ? `"${query.trim()}"` : t('storefront.navShop')} ({filtered.length})
