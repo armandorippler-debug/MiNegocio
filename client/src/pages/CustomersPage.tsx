@@ -166,6 +166,13 @@ export default function CustomersPage() {
   const [busy, setBusy] = useState(false)
   const [bulkFeedback, setBulkFeedback] = useState<string | null>(null)
   const [createError, setCreateError] = useState<string | null>(null)
+  const mobileDialogRef = useRef<HTMLDialogElement>(null)
+  const selectedCustomer = rows?.find(c => c.id === mobileSelected)
+  useEffect(() => {
+    const dialog = mobileDialogRef.current
+    if (mobileSelected && dialog && !dialog.open) dialog.showModal()
+    else if (!mobileSelected && dialog?.open) dialog.close()
+  }, [mobileSelected])
   const dialogRef = useRef<HTMLDialogElement>(null)
 
   const canCreate = hasPermission('customers.create')
@@ -221,6 +228,8 @@ export default function CustomersPage() {
     <section className="dashboard-page mn-customers">
       <style>{`
 .mn-mobile-customers { display:none; }
+.mn-customer-dialog { max-height:90dvh; overflow-y:auto; }
+.mn-customer-dialog::backdrop { background:rgba(0,0,0,.45); }
 @media(max-width:640px){
 .mn-desktop-customers { display:none; }
 .mn-mobile-customers { display:grid; gap:.5rem; min-width:0; }
@@ -299,16 +308,22 @@ export default function CustomersPage() {
           <label className="ds-search"><Search size={18}/><input type="search" aria-label={t('common.search')} placeholder={t('common.search')} value={mobileQuery} onChange={e => setMobileQuery(e.target.value)}/></label>
           {rows.filter(c => [c.name,c.phone,c.email,c.document].some(v => String(v ?? '').toLowerCase().includes(mobileQuery.trim().toLowerCase()))).map(c => (
             <div key={c.id}>
-              <button type="button" className="card mn-customer-row" aria-expanded={mobileSelected === c.id} onClick={() => setMobileSelected(v => v === c.id ? null : c.id)}>
+              <button type="button" className="card mn-customer-row" aria-haspopup="dialog" onClick={() => setMobileSelected(c.id)}>
                 <UserRound size={18}/><span><strong>{c.name}</strong><small>{c.phone || '—'}{c.document ? ' · ' + c.document : ''}</small></span><ChevronRight size={18}/>
               </button>
-              {mobileSelected === c.id && <div className="card" style={{padding:'.75rem'}}><CustomerDetails customer={c} canEdit={canEdit} canDelete={canDelete} onUpdated={updated => setRows(prev => prev?.map(item => item.id === updated.id ? updated : item))} onDeleted={id => {setRows(prev => prev?.filter(item => item.id !== id));setMobileSelected(null)}}/></div>}
             </div>
           ))}
         </div>
         </>
       )}
 
+      <dialog ref={mobileDialogRef} className="ds-dialog mn-customer-dialog" aria-label={t('customers.title')} onClose={() => setMobileSelected(null)}>
+        <div className="ds-dialog-head">
+          <h2>{t('customers.title')}</h2>
+          <button type="button" className="ds-icon" aria-label={t('common.close')} onClick={() => setMobileSelected(null)}><X size={18}/></button>
+        </div>
+        {selectedCustomer && <CustomerDetails key={selectedCustomer.id} customer={selectedCustomer} canEdit={canEdit} canDelete={canDelete} onUpdated={updated => setRows(prev => prev?.map(item => item.id === updated.id ? updated : item))} onDeleted={id => {setRows(prev => prev?.filter(item => item.id !== id));setMobileSelected(null)}}/>}
+      </dialog>
       {canCreate && (
         <dialog
           ref={dialogRef}
