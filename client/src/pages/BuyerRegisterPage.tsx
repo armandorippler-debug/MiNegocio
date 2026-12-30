@@ -162,16 +162,18 @@ export default function BuyerRegisterPage({
             />
           </Link>
           <div className="sf-header-actions">
-            <Link className="ds-btn quiet sf-back-store" aria-label={t('storefront.backToStore')} title={t('storefront.backToStore')} to={`/loja/${slug}`}>
-              <ArrowLeft size={16} />
-              <span>{t('storefront.backToStore')}</span>
-            </Link>
+            
             <Preferences showTheme={false} />
           </div>
         </div>
       </header>
 
       <main className="sf-wrap" style={{ paddingBlock: '2rem' }}>
+        <div style={{maxWidth:'520px',margin:'0 auto 12px'}}>
+          <Link to={`/loja/${slug}`} style={{display:'inline-flex',alignItems:'center',gap:6,fontSize:13,fontWeight:500,color:'var(--color-text-secondary)',textDecoration:'none',paddingBlock:8}}>
+            <ArrowLeft size={15} /> {t('storefront.backToStore')}
+          </Link>
+        </div>
         <div className="card ds-form" style={{ maxWidth: '520px', marginInline: 'auto' }}>
           <div className="sf-editor-tabs" role="tablist" style={{ marginBottom: 0 }}>
             <button
