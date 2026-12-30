@@ -734,6 +734,8 @@ export default function StorefrontPage() {
     return () => window.clearInterval(timer)
   }, [heroSlides.length])
 
+  if (loading || (!notFound && store?.slug !== slug)) return <div role="status" aria-live="polite" style={{minHeight:'100dvh',display:'grid',placeItems:'center',background:'#f4f4f5',color:'#52525b',fontSize:14}}>{t('common.loading')}</div>
+
   return (
     <div className="ds sf-page" data-theme="light" style={whiteLabelStyle} id="sf-top">
       <header className={`sf-header${headerHidden ? ' is-hidden' : ''}`} style={headerStyle}>
