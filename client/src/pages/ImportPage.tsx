@@ -661,7 +661,28 @@ Antes de entregar el resultado, comprueba:
 .mn-import .ds-field,.mn-import textarea{min-width:0;width:100%;box-sizing:border-box}
 .mn-import .ds-file-row,.mn-import .ds-logo-row{flex-wrap:wrap;gap:.5rem}
 .mn-import .ds-file-name{overflow-wrap:anywhere;min-width:0}
-.mn-import .mn-import-preview{overflow-x:auto;min-width:0}
+.mn-import .mn-import-preview{min-width:0;max-width:100%}
+.mn-import .mn-import-preview .ds-table,.mn-import .mn-import-preview .ds-scroll{min-width:0;max-width:100%;overflow:visible}
+.mn-import .mn-import-preview table{display:block;width:100%;min-width:0!important}
+.mn-import .mn-import-preview thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.mn-import .mn-import-preview tbody{display:grid;gap:.75rem;width:100%}
+.mn-import .mn-import-preview tbody tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.65rem;padding:.75rem;border:1px solid var(--color-border);border-radius:12px;min-width:0}
+.mn-import .mn-import-preview tbody td{display:block;min-width:0;max-width:100%;padding:0!important;border:0;white-space:normal!important;overflow-wrap:anywhere}
+.mn-import .mn-import-preview tbody td::before{display:block;font-size:.75rem;opacity:.75;margin-bottom:.25rem}
+.mn-import .mn-import-preview tbody td:nth-child(1)::before{content:${JSON.stringify(t('products.name'))}}
+.mn-import .mn-import-preview tbody td:nth-child(2)::before{content:${JSON.stringify(t('products.brand'))}}
+.mn-import .mn-import-preview tbody td:nth-child(3)::before{content:${JSON.stringify(t('products.category'))}}
+.mn-import .mn-import-preview tbody td:nth-child(4)::before{content:${JSON.stringify(t('products.sku'))}}
+.mn-import .mn-import-preview tbody td:nth-child(5)::before{content:${JSON.stringify(t('products.price'))}}
+.mn-import .mn-import-preview tbody td:nth-child(6)::before{content:${JSON.stringify(t('products.stock'))}}
+.mn-import .mn-import-preview tbody td:nth-child(7)::before{content:${JSON.stringify(t('import.imagesCount'))}}
+.mn-import .mn-import-preview tbody td:nth-child(8)::before{content:${JSON.stringify(t('common.actions'))}}
+.mn-import .mn-import-preview tbody td:first-child,.mn-import .mn-import-preview tbody td:nth-child(3),.mn-import .mn-import-preview tbody td:last-child{grid-column:1/-1}
+.mn-import .mn-import-preview .ds-name{display:flex;align-items:center;gap:.5rem;white-space:normal;min-width:0;overflow-wrap:anywhere}
+.mn-import .mn-import-preview select{width:100%;max-width:100%!important;min-width:0;min-height:40px}
+.mn-import .mn-import-preview tbody td:last-child button{width:100%}
+.mn-import .mn-import-preview dialog{max-width:calc(100vw - 24px);box-sizing:border-box;overflow-wrap:anywhere}
+.mn-import .mn-import-preview .ds-logo-row>*{min-width:0;max-width:100%}
 .mn-import .mn-import-actions{display:grid!important;gap:.75rem!important}
 .mn-import .mn-import-actions > div{display:grid!important;gap:.5rem!important}
 .mn-import .mn-import-actions > button{width:100%;justify-content:center}
