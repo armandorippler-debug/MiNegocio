@@ -912,7 +912,7 @@ export default function StorefrontPage() {
             <aside className={`sf-filter-panel${mobileFiltersOpen ? ' is-open' : ''}`}>
               <div className="ds-page-head">
                 <strong>{t('common.filter')}</strong>
-                <button type="button" className="sf-filter-close ds-icon" aria-label={t('common.close')} onClick={() => setMobileFiltersOpen(false)}><X size={18}/></button>
+                
                 {(query || categoryId || brand || onlyFavorites) && (
                   <button
                     type="button"
@@ -929,20 +929,8 @@ export default function StorefrontPage() {
                     {t('common.cancel')}
                   </button>
                 )}
-              </div>
-
-              <div className="sf-filter-group">
-                <button
-                  type="button"
-                  className="sf-filter-btn"
-                  aria-pressed={onlyFavorites}
-                  onClick={() => {
-                    setOnlyFavorites((prev) => !prev)
-                    setMobileFiltersOpen(false)
-                  }}
-                >
-                  ♥ {t('storefront.favoritesFilter')} ({favorites.length})
-                </button>
+              <button type="button" className="ds-icon sf-filter-heart" aria-label={t('storefront.favoritesFilter')} title={t('storefront.favoritesFilter')} aria-pressed={onlyFavorites} onClick={() => {setOnlyFavorites(v => !v); setMobileFiltersOpen(false)}}><Heart size={18} fill={onlyFavorites ? 'currentColor' : 'none'}/></button>
+                <button type="button" className="sf-filter-close ds-icon" aria-label={t('common.close')} onClick={() => setMobileFiltersOpen(false)}><X size={18}/></button>
               </div>
 
               {activeSections.includes('categories') && categories.length > 0 && (
