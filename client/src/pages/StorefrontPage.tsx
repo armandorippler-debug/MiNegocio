@@ -90,6 +90,8 @@ function StoreProductCard({
   const { t, language } = useI18n()
   const [index, setIndex] = useState(0)
   const [broken, setBroken] = useState<Record<number, boolean>>({})
+  const dragStart = useRef<{x:number;y:number}|null>(null)
+  const swiped = useRef(false)
   const images = product.images
   const current = images[index]
   const showImage = current && !broken[index]
@@ -107,15 +109,23 @@ function StoreProductCard({
 
   return (
     <article className="sf-card">
+      <style>{`@media(max-width:640px){.sf-card{gap:.4rem!important;padding:.5rem!important}.sf-card .sf-card-img{height:auto!important;min-height:0!important;aspect-ratio:1.3!important}.sf-card .sf-card-info{margin-top:.35rem!important}.sf-card h3{font-size:.85rem!important;line-height:1.25!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sf-card .sf-card-sub{font-size:.72rem!important}.sf-card .sf-card-prices strong{font-size:.95rem!important}.sf-card .sf-card-btn{font-size:.72rem!important;padding:.45rem .35rem!important;min-height:36px!important}.sf-section-head .ds-btn{font-size:.75rem!important;white-space:nowrap;padding:.35rem .5rem!important;min-height:32px!important;box-shadow:none!important}.sf-section-head h2{font-size:1.15rem!important}.sf-section-head p{font-size:.85rem!important}}`}</style>
       <div>
-        <div className="sf-card-img">
+        <div className="sf-card-img" style={{touchAction:'pan-y'}}>
           <Link
             to={detailUrl}
+            draggable={false}
+            onPointerDown={e=>{dragStart.current={x:e.clientX,y:e.clientY};swiped.current=false}}
+            onPointerUp={e=>{const start=dragStart.current;dragStart.current=null;if(!start||images.length<2)return;const dx=e.clientX-start.x;if(Math.abs(dx)>30&&Math.abs(dx)>Math.abs(e.clientY-start.y)){swiped.current=true;setIndex(i=>(i+(dx<0?1:-1)+images.length)%images.length)}}}
+            onPointerCancel={()=>{dragStart.current=null}}
+            onClick={e=>{if(swiped.current){e.preventDefault();swiped.current=false}}}
+            onKeyDown={e=>{if(images.length>1&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();setIndex(i=>(i+(e.key==='ArrowRight'?1:-1)+images.length)%images.length)}}}
             style={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center' }}
           >
             {showImage ? (
               <img
                 src={current}
+                draggable={false}
                 alt={displayName}
                 onError={() => setBroken((prev) => ({ ...prev, [index]: true }))}
               />
@@ -142,24 +152,7 @@ function StoreProductCard({
             <Heart size={15} fill={isFavorite ? 'currentColor' : 'none'} />
           </button>
 
-          {images.length > 1 && (
-            <div className="ds-thumb-nav">
-              <button
-                type="button"
-                aria-label="<"
-                onClick={() => setIndex((i) => (i - 1 + images.length) % images.length)}
-              >
-                <ChevronLeft size={15} />
-              </button>
-              <button
-                type="button"
-                aria-label=">"
-                onClick={() => setIndex((i) => (i + 1) % images.length)}
-              >
-                <ChevronRight size={15} />
-              </button>
-            </div>
-          )}
+          
         </div>
 
         <div className="sf-card-info" style={{ marginTop: '0.625rem' }}>
