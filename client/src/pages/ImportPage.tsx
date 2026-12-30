@@ -805,7 +805,7 @@ Antes de entregar el resultado, comprueba:
             className="ds-form-actions"
             style={{ justifyContent: 'space-between', alignItems: 'center' }}
           >
-            {copied ? <span className="ds-note">{t('import.promptCopied')}</span> : <span />}
+            <span />
             <Button className="secondary" style={copied ? { background: '#15803d', borderColor: '#15803d', color: '#fff' } : undefined} onClick={() => void copyPrompt()}>
               {copied ? <Check size={17} /> : <Copy size={17} />}
               {copied ? t('import.promptCopied') : t('import.promptCopy')}
