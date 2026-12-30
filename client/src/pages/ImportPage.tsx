@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  AlertTriangle,
   ArrowUpRight,
   Check,
   Copy,
   ExternalLink,
   FileSpreadsheet,
+  PlugZap,
   Plus,
   RefreshCw,
+  Search,
   Sparkles,
+  Trash2,
   Upload,
   X,
 } from 'lucide-react'
@@ -26,6 +30,7 @@ interface ParsedRow {
   model: string
   description: string
   sku: string
+  internalSku?: string
   categoryId: string
   subcategoryId: string | null
   productUrl: string | null
@@ -33,6 +38,17 @@ interface ParsedRow {
   stock: number
   images: string[]
   translations?: Partial<Record<Language, { name?: string; description?: string }>>
+  aiMeta?: {
+    sourceName: string
+    fetchedAt: string
+    originalPrice: number | null
+    originalCurrency: string | null
+    currencyMismatch: boolean
+    priceMissing: boolean
+    stockMissing: boolean
+    duplicateMatches: Array<{ productId: string; name: string; reason: 'sku' | 'brand_model' | 'name' }>
+    warnings: string[]
+  }
 }
 
 // Stable internal reference, never presented as a manufacturer SKU.
@@ -114,6 +130,133 @@ export default function ImportPage() {
   >({})
   const [manualUrlDrafts, setManualUrlDrafts] = useState<Record<string, string>>({})
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const [importMode, setImportMode] = useState<'ai' | 'csv'>('ai')
+  const [aiQuery, setAiQuery] = useState('')
+  const [aiBrand, setAiBrand] = useState('')
+  const [aiLimit, setAiLimit] = useState('5')
+  const [aiMaxPhotos, setAiMaxPhotos] = useState('3')
+  const [aiCategoryId, setAiCategoryId] = useState('')
+  const [aiSubcategoryId, setAiSubcategoryId] = useState('')
+  const [aiCountry, setAiCountry] = useState('PY')
+  const [aiSites, setAiSites] = useState('')
+  const [aiSearxngUrl, setAiSearxngUrl] = useState('')
+  const [aiConfigStatus, setAiConfigStatus] = useState<{
+    configured: boolean
+    model: string
+    searxngUrl: string
+    rateLimit: { used: number; limit: number; remaining: number }
+  } | null>(null)
+  const [connTesting, setConnTesting] = useState(false)
+  const [connResult, setConnResult] = useState<{
+    nvidia: { ok: boolean; message: string }
+    searxng: { ok: boolean; message: string }
+  } | null>(null)
+  const [aiJobId, setAiJobId] = useState<string | null>(null)
+  const [aiJob, setAiJob] = useState<{
+    stage: string
+    progress: number
+    message: string
+    cached: boolean
+    warnings: string[]
+    error: string | null
+  } | null>(null)
+  const [aiRows, setAiRows] = useState<ParsedRow[]>([])
+  const [selectedAiIds, setSelectedAiIds] = useState<Set<string>>(new Set())
+  const [aiEdits, setAiEdits] = useState<
+    Record<string, { namePt?: string; nameEs?: string; salePrice?: number; stock?: number; sku?: string }>
+  >({})
+
+  useEffect(() => {
+    api.importData.aiSearch
+      .status()
+      .then((s) => {
+        setAiConfigStatus(s)
+        if (!aiSearxngUrl && s.searxngUrl) setAiSearxngUrl(s.searxngUrl)
+      })
+      .catch(() => undefined)
+  }, [])
+
+  useEffect(() => {
+    if (!aiJobId) return
+    let active = true
+    const poll = async () => {
+      try {
+        const job = await api.importData.aiSearch.getJob(aiJobId)
+        if (!active) return
+        setAiJob({
+          stage: job.stage,
+          progress: job.progress,
+          message: job.message,
+          cached: job.cached,
+          warnings: job.warnings,
+          error: job.error,
+        })
+        if (job.stage === 'completed') {
+          const mapped: ParsedRow[] = job.results.map((item) => ({
+            id: item.id,
+            name: language === 'es' ? item.nameEs || item.namePt : item.namePt || item.nameEs,
+            brand: item.brand,
+            model: item.model,
+            description:
+              language === 'es'
+                ? item.descriptionEs || item.descriptionPt
+                : item.descriptionPt || item.descriptionEs,
+            sku: item.commercialSku || item.internalSku,
+            internalSku: item.internalSku,
+            categoryId: item.categoryId,
+            subcategoryId: item.subcategoryId,
+            productUrl: item.productUrl,
+            salePrice: item.price ?? 0,
+            stock: item.stock ?? 0,
+            images: item.images,
+            translations: {
+              'pt-BR': { name: item.namePt, description: item.descriptionPt },
+              es: { name: item.nameEs, description: item.descriptionEs },
+            },
+            aiMeta: {
+              sourceName: item.sourceName,
+              fetchedAt: item.fetchedAt,
+              originalPrice: item.originalPrice,
+              originalCurrency: item.originalCurrency,
+              currencyMismatch: item.currencyMismatch,
+              priceMissing: item.price === null,
+              stockMissing: item.stock === null,
+              duplicateMatches: item.duplicateMatches,
+              warnings: item.warnings,
+            },
+          }))
+          setAiRows(mapped)
+          setSelectedAiIds(
+            new Set(mapped.filter((r) => !(r.aiMeta?.duplicateMatches.length)).map((r) => r.id)),
+          )
+          const mediaMap: typeof rowMedia = {}
+          for (const item of job.results) {
+            mediaMap[item.id] = {
+              images: item.images,
+              sources: item.imageSources,
+              loading: false,
+              blocked: false,
+            }
+          }
+          setRowMedia((prev) => ({ ...prev, ...mediaMap }))
+          setAiJobId(null)
+          api.importData.aiSearch.status().then(setAiConfigStatus).catch(() => undefined)
+        } else if (job.stage === 'cancelled' || job.stage === 'error') {
+          if (job.error) setError(job.error)
+          setAiJobId(null)
+        }
+      } catch {
+        if (active) setAiJobId(null)
+      }
+    }
+    void poll()
+    const timer = window.setInterval(() => void poll(), 900)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+    }
+  }, [aiJobId, language])
 
   useEffect(() => {
     if (user?.companyId && hasPermission('settings.view')) {
@@ -646,14 +789,105 @@ Antes de entregar el resultado, comprueba:
     setError(null)
   }
 
+  const activePreviewRows = useMemo(() => {
+    if (importMode === 'csv') return parsedRows
+    return aiRows.map((row) => {
+      const edit = aiEdits[row.id]
+      if (!edit) return row
+      const nextPt = edit.namePt ?? row.translations?.['pt-BR']?.name ?? row.name
+      const nextEs = edit.nameEs ?? row.translations?.es?.name ?? row.name
+      return {
+        ...row,
+        name: language === 'es' ? nextEs : nextPt,
+        salePrice: edit.salePrice ?? row.salePrice,
+        stock: edit.stock ?? row.stock,
+        sku: edit.sku !== undefined ? edit.sku : row.sku,
+        translations: {
+          'pt-BR': { ...row.translations?.['pt-BR'], name: nextPt },
+          es: { ...row.translations?.es, name: nextEs },
+        },
+      }
+    })
+  }, [importMode, parsedRows, aiRows, aiEdits, language])
+
+  const rowsToImport = useMemo(() => {
+    if (importMode === 'csv') return activePreviewRows
+    return activePreviewRows.filter((r) => selectedAiIds.has(r.id))
+  }, [importMode, activePreviewRows, selectedAiIds])
+
+  async function testAiConnection() {
+    if (connTesting) return
+    setConnTesting(true)
+    setConnResult(null)
+    try {
+      const res = await api.importData.aiSearch.testConnection(aiSearxngUrl.trim() || undefined)
+      setConnResult(res)
+    } catch {
+      setError(t('import.error'))
+    } finally {
+      setConnTesting(false)
+    }
+  }
+
+  async function startAiSearch() {
+    if (!aiQuery.trim() || aiJobId || busy) return
+    setError(null)
+    setResult(null)
+    setAiRows([])
+    setSelectedAiIds(new Set())
+    setAiEdits({})
+    setAiJob({
+      stage: 'queued',
+      progress: 5,
+      message: t('import.resolving'),
+      cached: false,
+      warnings: [],
+      error: null,
+    })
+    try {
+      const preferredSites = aiSites
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+      const res = await api.importData.aiSearch.start({
+        query: aiQuery.trim(),
+        brand: aiBrand.trim(),
+        limit: Math.max(1, Math.min(20, Math.round(Number(aiLimit) || 5))),
+        maxPhotos: Math.max(1, Math.min(5, Math.round(Number(aiMaxPhotos) || 3))),
+        categoryId: aiCategoryId,
+        subcategoryId: aiSubcategoryId || null,
+        country: aiCountry,
+        currency,
+        preferredSites,
+        ...(aiSearxngUrl.trim() ? { searxngUrl: aiSearxngUrl.trim() } : {}),
+      })
+      setAiJobId(res.jobId)
+    } catch (err) {
+      setAiJob(null)
+      setError(err instanceof Error ? err.message : t('import.error'))
+    }
+  }
+
+  async function cancelAiSearch() {
+    if (!aiJobId) return
+    try {
+      await api.importData.aiSearch.cancelJob(aiJobId)
+      setAiJob((prev) => (prev ? { ...prev, stage: 'cancelled', message: t('actions.cancel') } : null))
+    } catch {
+      // ignore
+    } finally {
+      setAiJobId(null)
+    }
+  }
+
   async function submit() {
-    if (!parsedRows.length || busy) return
+    if (!rowsToImport.length || busy) return
     setBusy(true)
     setResult(null)
     setError(null)
     try {
       const res = await api.importData.products(
-        parsedRows.map((row) => {
+        rowsToImport.map((row) => {
           const ov = categoryOverrides[row.id]
           const effCat = ov ? ov.categoryId : row.categoryId
           const effSub = ov ? ov.subcategoryId || null : row.subcategoryId
@@ -683,10 +917,15 @@ Antes de entregar el resultado, comprueba:
           .replace('{{imported}}', String(res.imported))
           .replace('{{skipped}}', String(res.skipped)),
       )
-      setRaw('')
-      setFileName('')
+      if (importMode === 'csv') {
+        setRaw('')
+        setFileName('')
+        if (fileInputRef.current) fileInputRef.current.value = ''
+      } else {
+        setAiRows((prev) => prev.filter((r) => !selectedAiIds.has(r.id)))
+        setSelectedAiIds(new Set())
+      }
       setCategoryOverrides({})
-      if (fileInputRef.current) fileInputRef.current.value = ''
     } catch {
       setError(t('import.error'))
     } finally {
@@ -754,6 +993,201 @@ Antes de entregar el resultado, comprueba:
         </Link>
       </div>
 
+      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <Button
+          type="button"
+          className={importMode === 'ai' ? '' : 'secondary'}
+          onClick={() => setImportMode('ai')}
+        >
+          <Sparkles size={16} />
+          {t('import.aiSearchTab')}
+        </Button>
+        <Button
+          type="button"
+          className={importMode === 'csv' ? '' : 'secondary'}
+          onClick={() => setImportMode('csv')}
+        >
+          <FileSpreadsheet size={16} />
+          {t('import.csvTab')}
+        </Button>
+      </div>
+
+      {importMode === 'ai' && (
+        <div className="card ds-form">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <div>
+              <h2 style={{ margin: 0 }}>{t('import.aiSearchTitle')}</h2>
+              <p className="ds-note" style={{ marginTop: '0.25rem' }}>{t('import.aiSearchSubtitle')}</p>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+              {aiConfigStatus && (
+                <span className={`ds-badge ${aiConfigStatus.configured ? 'success' : 'warning'}`}>
+                  {aiConfigStatus.configured ? t('import.aiStatusReady') : t('import.aiStatusMissing')}
+                </span>
+              )}
+              <Button type="button" className="secondary" disabled={connTesting} onClick={() => void testAiConnection()}>
+                <PlugZap size={15} />
+                {connTesting ? t('import.aiTesting') : t('import.aiTestConn')}
+              </Button>
+            </div>
+          </div>
+
+          {connResult && (
+            <div className="ds-note" style={{ display: 'grid', gap: '0.25rem' }}>
+              <span>NVIDIA ({connResult.nvidia.ok ? 'OK' : 'Erro'}): {connResult.nvidia.message}</span>
+              <span>SearXNG ({connResult.searxng.ok ? 'OK' : 'Erro'}): {connResult.searxng.message}</span>
+            </div>
+          )}
+
+          <div
+            className="mn-prompt-grid"
+            style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}
+          >
+            <Field
+              id="ai-query"
+              label={t('import.aiQuery')}
+              placeholder={t('import.aiQueryPlaceholder')}
+              value={aiQuery}
+              onChange={(e) => setAiQuery(e.target.value)}
+            />
+            <Field
+              id="ai-brand"
+              label={t('import.aiBrand')}
+              placeholder={t('import.aiBrandPlaceholder')}
+              value={aiBrand}
+              onChange={(e) => setAiBrand(e.target.value)}
+            />
+            <Field
+              id="ai-qty"
+              type="number"
+              min={1}
+              max={20}
+              label={t('import.aiQty')}
+              value={aiLimit}
+              onChange={(e) => setAiLimit(e.target.value)}
+            />
+            <Field
+              id="ai-photos"
+              type="number"
+              min={1}
+              max={5}
+              label={t('import.aiMaxPhotos')}
+              value={aiMaxPhotos}
+              onChange={(e) => setAiMaxPhotos(e.target.value)}
+            />
+            <div className="ds-field">
+              <label htmlFor="ai-cat">{t('products.category')}</label>
+              <div>
+                <select
+                  id="ai-cat"
+                  value={aiCategoryId}
+                  onChange={(e) => {
+                    setAiCategoryId(e.target.value)
+                    setAiSubcategoryId('')
+                  }}
+                >
+                  <option value="">{t('import.pendingCategory')}</option>
+                  {categories
+                    .filter((c) => !c.parentId && c.active !== false)
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.translations?.[language]?.name || c.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
+            </div>
+            {aiCategoryId && (
+              <div className="ds-field">
+                <label htmlFor="ai-subcat">{t('products.subcategory')}</label>
+                <div>
+                  <select
+                    id="ai-subcat"
+                    value={aiSubcategoryId}
+                    onChange={(e) => setAiSubcategoryId(e.target.value)}
+                  >
+                    <option value="">—</option>
+                    {categories
+                      .filter((c) => c.parentId === aiCategoryId && c.active !== false)
+                      .map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.translations?.[language]?.name || s.name}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              </div>
+            )}
+            <div className="ds-field">
+              <label htmlFor="ai-country">{t('import.aiCountry')}</label>
+              <div>
+                <select id="ai-country" value={aiCountry} onChange={(e) => setAiCountry(e.target.value)}>
+                  <option value="PY">{t('regional.paraguay')}</option>
+                  <option value="BR">{t('regional.brazil')}</option>
+                  <option value="US">Estados Unidos</option>
+                </select>
+              </div>
+            </div>
+            <div className="ds-field">
+              <label htmlFor="ai-curr">{t('plans.currency')}</label>
+              <div>
+                <select id="ai-curr" value={currency} onChange={(e) => setCurrency(e.target.value as Currency)}>
+                  <option value="PYG">PYG</option>
+                  <option value="BRL">BRL</option>
+                  <option value="USD">USD</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div
+            className="mn-prompt-grid"
+            style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}
+          >
+            <Field
+              id="ai-sites"
+              label={t('import.aiSites')}
+              placeholder={t('import.aiSitesPlaceholder')}
+              value={aiSites}
+              onChange={(e) => setAiSites(e.target.value)}
+            />
+            <Field
+              id="ai-searxng"
+              label={t('import.aiSearxngUrl')}
+              placeholder="http://127.0.0.1:8888"
+              value={aiSearxngUrl}
+              onChange={(e) => setAiSearxngUrl(e.target.value)}
+            />
+          </div>
+
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            <Button type="button" disabled={!aiQuery.trim() || Boolean(aiJobId) || busy} onClick={() => void startAiSearch()}>
+              <Search size={16} />
+              {t('import.aiSearchBtn')}
+            </Button>
+            {aiJobId && (
+              <Button type="button" className="secondary" onClick={() => void cancelAiSearch()}>
+                <X size={16} />
+                {t('import.aiCancelBtn')}
+              </Button>
+            )}
+          </div>
+
+          {aiJob && (
+            <div className="ds-note" role="status" style={{ display: 'grid', gap: '0.35rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <strong>{aiJob.message}</strong>
+                <span>{aiJob.progress}%</span>
+              </div>
+              <progress value={aiJob.progress} max={100} style={{ width: '100%', height: '8px' }} />
+              {aiJob.cached && <span className="ds-badge">{t('import.aiCachedBadge')}</span>}
+            </div>
+          )}
+        </div>
+      )}
+
+      {importMode === 'csv' && (
+      <>
       {/* Passo 1: Gerador de prompt opcional */}
       <details className="card ds-prompt-box">
         <summary>
@@ -894,24 +1328,74 @@ Antes de entregar el resultado, comprueba:
           return pending > 0 ? <small>{pending} {language === 'es' ? 'productos para revisar: categoría, precio o imágenes.' : 'produtos para revisar: categoria, preço ou imagens.'}</small> : null
         })()}
       </div>}
-      {/* Passo 3: Pré-visualização do CSV e ação de importar */}
-      {parsedRows.length > 0 && (
+      </>
+      )}
+      {/* Passo 3: Pré-visualização (CSV ou Pesquisa com IA) e ação de importar */}
+      {activePreviewRows.length > 0 && (
         <>
-          <h2>
-            {t('import.preview')} ({parsedRows.length})
-          </h2>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <h2>
+              {t('import.preview')} ({activePreviewRows.length})
+            </h2>
+            {importMode === 'ai' && (
+              <span className="ds-badge">
+                {t('import.aiSelectedCount').replace('{{count}}', String(rowsToImport.length))}
+              </span>
+            )}
+          </div>
           <div className="mn-import-preview"><DataTable
-            rows={parsedRows}
+            rows={activePreviewRows}
             columns={[
               [
                 'products.name',
                 (r) => {
                   const imgs = rowMedia[r.id]?.images ?? r.images
+                  const isSel = selectedAiIds.has(r.id)
                   return (
-                    <strong className="ds-name">
-                      <Thumb src={imgs[0]} alt={r.name} />
-                      {r.name}
-                    </strong>
+                    <div style={{ display: 'grid', gap: '0.25rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                        {importMode === 'ai' && (
+                          <input
+                            type="checkbox"
+                            aria-label={r.name}
+                            checked={isSel}
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={(e) => {
+                              setSelectedAiIds((prev) => {
+                                const next = new Set(prev)
+                                if (e.target.checked) next.add(r.id)
+                                else next.delete(r.id)
+                                return next
+                              })
+                            }}
+                          />
+                        )}
+                        <strong className="ds-name">
+                          <Thumb src={imgs[0]} alt={r.name} />
+                          {r.name}
+                        </strong>
+                      </div>
+                      {r.aiMeta && (
+                        <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+                          {r.aiMeta.duplicateMatches.length > 0 && (
+                            <span className="ds-badge warning">
+                              <AlertTriangle size={12} /> {t('import.aiDuplicateWarning')}
+                            </span>
+                          )}
+                          {r.aiMeta.priceMissing && (
+                            <span className="ds-badge warning">{t('import.aiPriceMissing')}</span>
+                          )}
+                          {r.aiMeta.stockMissing && (
+                            <span className="ds-badge">{t('import.aiStockMissing')}</span>
+                          )}
+                          {r.aiMeta.currencyMismatch && r.aiMeta.originalCurrency && (
+                            <span className="ds-badge warning">
+                              {t('import.aiCurrencyMismatch').replace('{{currency}}', r.aiMeta.originalCurrency)}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   )
                 },
               ],
@@ -1038,6 +1522,76 @@ Antes de entregar el resultado, comprueba:
                     {r.brand} {r.model ? `· ${r.model}` : ''}
                   </p>
                   <p>{r.description}</p>
+                  {r.aiMeta && (
+                    <div style={{ display: 'grid', gap: '0.5rem', padding: '0.65rem', border: '1px solid var(--color-border)', borderRadius: '10px' }}>
+                      <small className="ds-note">
+                        {t('import.aiSource')}: {r.aiMeta.sourceName} · {t('import.aiFetchedAt')}: {new Date(r.aiMeta.fetchedAt).toLocaleString()}
+                      </small>
+                      <div className="mn-prompt-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '0.5rem' }}>
+                        <Field
+                          id={`ai-edit-pt-${r.id}`}
+                          label={t('import.aiEditNamePt')}
+                          value={aiEdits[r.id]?.namePt ?? r.translations?.['pt-BR']?.name ?? r.name}
+                          onChange={(e) =>
+                            setAiEdits((prev) => ({ ...prev, [r.id]: { ...prev[r.id], namePt: e.target.value } }))
+                          }
+                        />
+                        <Field
+                          id={`ai-edit-es-${r.id}`}
+                          label={t('import.aiEditNameEs')}
+                          value={aiEdits[r.id]?.nameEs ?? r.translations?.es?.name ?? r.name}
+                          onChange={(e) =>
+                            setAiEdits((prev) => ({ ...prev, [r.id]: { ...prev[r.id], nameEs: e.target.value } }))
+                          }
+                        />
+                        <Field
+                          id={`ai-edit-price-${r.id}`}
+                          type="number"
+                          min={0}
+                          label={t('import.aiEditPrice')}
+                          value={String(aiEdits[r.id]?.salePrice ?? r.salePrice)}
+                          onChange={(e) =>
+                            setAiEdits((prev) => ({ ...prev, [r.id]: { ...prev[r.id], salePrice: Math.max(0, Math.round(Number(e.target.value) || 0)) } }))
+                          }
+                        />
+                        <Field
+                          id={`ai-edit-stock-${r.id}`}
+                          type="number"
+                          min={0}
+                          label={t('import.aiEditStock')}
+                          value={String(aiEdits[r.id]?.stock ?? r.stock)}
+                          onChange={(e) =>
+                            setAiEdits((prev) => ({ ...prev, [r.id]: { ...prev[r.id], stock: Math.max(0, Math.round(Number(e.target.value) || 0)) } }))
+                          }
+                        />
+                        <Field
+                          id={`ai-edit-sku-${r.id}`}
+                          label={t('import.aiEditSku')}
+                          value={aiEdits[r.id]?.sku ?? r.sku}
+                          onChange={(e) =>
+                            setAiEdits((prev) => ({ ...prev, [r.id]: { ...prev[r.id], sku: e.target.value } }))
+                          }
+                        />
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                        <Button
+                          type="button"
+                          className="secondary"
+                          onClick={() => {
+                            setAiRows((prev) => prev.filter((item) => item.id !== r.id))
+                            setSelectedAiIds((prev) => {
+                              const next = new Set(prev)
+                              next.delete(r.id)
+                              return next
+                            })
+                          }}
+                        >
+                          <Trash2 size={15} />
+                          {t('import.aiDiscardRow')}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                   {r.productUrl && (
                     <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                       <a
@@ -1175,7 +1729,7 @@ Antes de entregar el resultado, comprueba:
       )}
 
       <div
-        className={'card mn-import-actions' + (!parsedRows.length ? ' is-empty' : '')}
+        className={'card mn-import-actions' + (!activePreviewRows.length ? ' is-empty' : '')}
         style={{
           display: 'flex',
           flexWrap: 'wrap',
@@ -1202,9 +1756,9 @@ Antes de entregar el resultado, comprueba:
             <span>{t('import.storeLocally')}</span>
           </label>
         </div>
-        <Button disabled={busy || !parsedRows.length} onClick={() => void submit()}>
+        <Button disabled={busy || !rowsToImport.length} onClick={() => void submit()}>
           <Upload size={17} />
-          {t(busy ? 'common.loading' : 'import.submit')}{!busy && parsedRows.length > 0 ? ' (' + parsedRows.length + ')' : ''}
+          {t(busy ? 'common.loading' : 'import.submit')}{!busy && rowsToImport.length > 0 ? ' (' + rowsToImport.length + ')' : ''}
         </Button>
       </div>
 

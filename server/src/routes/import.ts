@@ -9,6 +9,12 @@ import {
   validateAndMaybeStoreImage,
   type ResolvedImage,
 } from '../services/mediaExtractor.ts'
+import {
+  createAiProvider,
+  getCompanyRateLimitStatus,
+} from '../services/aiSearch/nvidiaProvider.ts'
+import { SearxngSearchProvider } from '../services/aiSearch/searxngProvider.ts'
+import { defaultAiSearchOrchestrator } from '../services/aiSearch/searchOrchestrator.ts'
 
 const imageUrl = z
   .string()
@@ -374,6 +380,127 @@ router.post('/categories', allow('categories.create'), (req, res) => {
     rejectedCount: rejectedItems.length,
     rejected: rejectedItems,
   })
+})
+
+const aiSearchStartSchema = z
+  .object({
+    query: z.string().trim().min(2).max(160),
+    brand: z.string().trim().max(100).default(''),
+    limit: z.number().int().min(1).max(20).default(5),
+    maxPhotos: z.number().int().min(1).max(5).default(3),
+    categoryId: z.string().trim().max(120).optional().default(''),
+    subcategoryId: z.string().trim().max(120).nullable().optional().default(null),
+    country: z.string().trim().min(2).max(4).default('PY'),
+    currency: z.enum(['PYG', 'BRL', 'USD']).default('PYG'),
+    preferredSites: z.array(z.string().trim().max(160)).max(8).default([]),
+    searxngUrl: z
+      .string()
+      .trim()
+      .max(250)
+      .refine((v) => !v || /^https?:\/\//i.test(v))
+      .optional(),
+  })
+  .strict()
+
+router.get('/ai-search/status', allow('products.create'), (req, res) => {
+  const company = companies.get(req.user.companyId!)
+  if (!company || !hasModule(company.id, 'import') || !hasModule(company.id, 'products')) {
+    return res.sendStatus(403)
+  }
+  const provider = createAiProvider('nvidia')
+  const search = new SearxngSearchProvider()
+  res.json({
+    configured: provider.isConfigured(),
+    provider: provider.kind,
+    model: provider.model,
+    searxngUrl: search.getBaseUrl(),
+    rateLimit: getCompanyRateLimitStatus(company.id),
+  })
+})
+
+router.post('/ai-search/test-connection', allow('products.create'), async (req, res) => {
+  const company = companies.get(req.user.companyId!)
+  if (!company || !hasModule(company.id, 'import') || !hasModule(company.id, 'products')) {
+    return res.sendStatus(403)
+  }
+  const parsed = z
+    .object({
+      searxngUrl: z
+        .string()
+        .trim()
+        .max(250)
+        .refine((v) => !v || /^https?:\/\//i.test(v))
+        .optional(),
+    })
+    .strict()
+    .safeParse(req.body ?? {})
+  if (!parsed.success) return res.sendStatus(400)
+
+  const result = await defaultAiSearchOrchestrator.testConnections(parsed.data.searxngUrl)
+  res.json(result)
+})
+
+router.post('/ai-search/start', allow('products.create'), (req, res) => {
+  const company = companies.get(req.user.companyId!)
+  if (!company || !hasModule(company.id, 'import') || !hasModule(company.id, 'products')) {
+    return res.sendStatus(403)
+  }
+  const parsed = aiSearchStartSchema.safeParse(req.body)
+  if (!parsed.success) return res.sendStatus(400)
+
+  const rate = getCompanyRateLimitStatus(company.id)
+  if (rate.remaining <= 0) {
+    return res.status(429).json({ errorCode: 'RATE_LIMIT_EXCEEDED' })
+  }
+
+  const db = tenant(company.id)
+  const categories = db.categories
+    .list()
+    .filter((c) => c.active !== false)
+    .map((c) => ({
+      id: c.id,
+      parentId: c.parentId ?? null,
+      namePt: c.translations?.['pt-BR']?.name || c.name,
+      nameEs: c.translations?.es?.name || c.name,
+    }))
+
+  const baseUrl = `${req.protocol}://${req.get('host')}`
+  try {
+    const { jobId } = defaultAiSearchOrchestrator.startSearch(
+      {
+        companyId: company.id,
+        userId: req.user.id,
+        ...parsed.data,
+        categories,
+      },
+      baseUrl,
+      () => db.products.list(),
+    )
+    res.status(202).json({ jobId })
+  } catch (err) {
+    const code = err instanceof Error ? err.message : 'START_FAILED'
+    res.status(code === 'TOO_MANY_CONCURRENT_SEARCHES' ? 429 : 400).json({ errorCode: code })
+  }
+})
+
+router.get('/ai-search/jobs/:jobId', allow('products.create'), (req, res) => {
+  const company = companies.get(req.user.companyId!)
+  if (!company || !hasModule(company.id, 'import') || !hasModule(company.id, 'products')) {
+    return res.sendStatus(403)
+  }
+  const job = defaultAiSearchOrchestrator.getJob(String(req.params.jobId), company.id)
+  if (!job) return res.sendStatus(404)
+  res.json(job)
+})
+
+router.post('/ai-search/jobs/:jobId/cancel', allow('products.create'), (req, res) => {
+  const company = companies.get(req.user.companyId!)
+  if (!company || !hasModule(company.id, 'import') || !hasModule(company.id, 'products')) {
+    return res.sendStatus(403)
+  }
+  const cancelled = defaultAiSearchOrchestrator.cancelJob(String(req.params.jobId), company.id)
+  if (!cancelled) return res.sendStatus(404)
+  res.json({ cancelled: true })
 })
 
 export default router

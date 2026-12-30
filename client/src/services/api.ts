@@ -693,5 +693,80 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ items }),
       }),
+    aiSearch: {
+      status: () =>
+        request<{
+          configured: boolean
+          provider: string
+          model: string
+          searxngUrl: string
+          rateLimit: { used: number; limit: number; remaining: number }
+        }>('/api/import/ai-search/status'),
+      testConnection: (searxngUrl?: string) =>
+        request<{
+          nvidia: { ok: boolean; configured: boolean; provider: string; model?: string; latencyMs?: number; errorCode?: string; message: string }
+          searxng: { ok: boolean; configured: boolean; provider: string; latencyMs?: number; errorCode?: string; message: string }
+        }>('/api/import/ai-search/test-connection', {
+          method: 'POST',
+          body: JSON.stringify({ ...(searxngUrl ? { searxngUrl } : {}) }),
+        }),
+      start: (data: {
+        query: string
+        brand?: string
+        limit?: number
+        maxPhotos?: number
+        categoryId?: string
+        subcategoryId?: string | null
+        country?: string
+        currency?: 'PYG' | 'BRL' | 'USD'
+        preferredSites?: string[]
+        searxngUrl?: string
+      }) =>
+        request<{ jobId: string }>('/api/import/ai-search/start', {
+          method: 'POST',
+          body: JSON.stringify(data),
+        }),
+      getJob: (jobId: string) =>
+        request<{
+          jobId: string
+          stage: string
+          progress: number
+          message: string
+          cached: boolean
+          results: Array<{
+            id: string
+            namePt: string
+            nameEs: string
+            brand: string
+            model: string
+            commercialSku: string
+            internalSku: string
+            price: number | null
+            currency: 'PYG' | 'BRL' | 'USD'
+            originalPrice: number | null
+            originalCurrency: string | null
+            currencyMismatch: boolean
+            stock: number | null
+            descriptionPt: string
+            descriptionEs: string
+            categoryId: string
+            subcategoryId: string | null
+            productUrl: string
+            images: string[]
+            imageSources: Array<{ url: string; originalUrl?: string; source?: string }>
+            sourceName: string
+            fetchedAt: string
+            duplicateMatches: Array<{ productId: string; name: string; reason: 'sku' | 'brand_model' | 'name' }>
+            warnings: string[]
+          }>
+          warnings: string[]
+          error: string | null
+          errorCode: string | null
+        }>(`/api/import/ai-search/jobs/${jobId}`),
+      cancelJob: (jobId: string) =>
+        request<{ cancelled: boolean }>(`/api/import/ai-search/jobs/${jobId}/cancel`, {
+          method: 'POST',
+        }),
+    },
   },
 }
