@@ -3616,6 +3616,14 @@ dialog.ds-sidebar.drawer::backdrop {
   gap: 0.625rem;
 }
 
+@media (min-width: 900px) {
+  .sf-header-search {
+    max-width: 640px;
+    min-width: 0;
+    margin-inline-start: auto;
+  }
+}
+
 .sf-header-search .ds-search {
   flex: 1;
   max-width: none;
