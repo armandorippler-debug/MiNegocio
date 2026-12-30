@@ -1215,6 +1215,7 @@ export default function StorefrontPage() {
             )}
 
             <section className="sf-promo" style={promoStyle}>
+              <style>{`@media(max-width:640px){.sf-promo{padding:1rem!important;gap:.75rem!important}.sf-promo .sf-promo-copy h2{font-size:1.15rem!important;line-height:1.25!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sf-promo .sf-promo-desc{font-size:.85rem!important;line-height:1.35!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sf-promo .sf-hero-kicker{font-size:.7rem!important;letter-spacing:.04em!important}.sf-promo .sf-promo-actions{gap:.4rem!important;flex-wrap:wrap}.sf-promo .sf-hero-btn,.sf-promo .sf-promo-cart-btn{font-size:.75rem!important;padding:.5rem .65rem!important;min-height:36px!important}.sf-promo .sf-promo-price strong{font-size:1.15rem!important}}`}</style>
               {canCustomize && (
                 <button
                   type="button"
