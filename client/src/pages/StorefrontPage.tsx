@@ -131,10 +131,10 @@ function StoreProductCard({
   const displayName = product.translations?.[language]?.name || product.name
 
   return (
-    <article className="sf-card">
-      <style>{`@media(max-width:640px){.sf-card{gap:.4rem!important;padding:.5rem!important}.sf-card .sf-card-img{height:auto!important;min-height:0!important;aspect-ratio:1.3!important}.sf-card .sf-card-info{margin-top:.35rem!important}.sf-card h3{font-size:.85rem!important;line-height:1.25!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sf-card .sf-card-sub{font-size:.72rem!important}.sf-card .sf-card-prices strong{font-size:.95rem!important}.sf-card .sf-card-btn{font-size:.72rem!important;padding:.45rem .35rem!important;min-height:36px!important}.sf-section-head .ds-btn{font-size:.75rem!important;white-space:nowrap;padding:.35rem .5rem!important;min-height:32px!important;box-shadow:none!important}.sf-section-head h2{font-size:1.15rem!important}.sf-section-head p{font-size:.85rem!important}}`}</style>
+    <article className={`sf-card${showImage ? "" : " sf-card-no-image"}`}>
+      <style>{`@media(max-width:640px){.sf-card{gap:.4rem!important;padding:.5rem!important}.sf-card .sf-card-img{height:auto!important;min-height:0!important;aspect-ratio:1!important}.sf-card.sf-card-no-image .sf-card-img{aspect-ratio:auto!important;height:64px!important;min-height:0!important;background:transparent!important}.sf-card .sf-card-info{margin-top:.35rem!important}.sf-card h3{font-size:.85rem!important;line-height:1.25!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sf-card .sf-card-sub{font-size:.72rem!important}.sf-card .sf-card-prices strong{font-size:.95rem!important}.sf-card .sf-card-btn{font-size:.72rem!important;padding:.45rem .35rem!important;min-height:36px!important}.sf-section-head .ds-btn{font-size:.75rem!important;white-space:nowrap;padding:.35rem .5rem!important;min-height:32px!important;box-shadow:none!important}.sf-section-head h2{font-size:1.15rem!important}.sf-section-head p{font-size:.85rem!important}}`}</style>
       <div>
-        <div className="sf-card-img" style={{touchAction:'pan-y'}}>
+        <div className="sf-card-img" style={{touchAction:'pan-y', ...(showImage ? {} : {background:'transparent'})}}>
           <Link
             to={detailUrl}
             draggable={false}
@@ -153,7 +153,7 @@ function StoreProductCard({
                 onError={() => setBroken((prev) => ({ ...prev, [index]: true }))}
               />
             ) : (
-              <Package size={38} />
+              <Package size={24} />
             )}
           </Link>
 
