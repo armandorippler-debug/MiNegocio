@@ -275,6 +275,7 @@ export default function StorefrontPage() {
   const [products, setProducts] = useState<PublicProduct[]>([])
 
   const [query, setQuery] = useState('')
+  const [draftQuery, setDraftQuery] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [brand, setBrand] = useState('')
   const [onlyFavorites, setOnlyFavorites] = useState(false)
@@ -422,8 +423,8 @@ export default function StorefrontPage() {
         (!onlyFavorites || favorites.some((f) => f.id === p.id)) &&
         (!q || n.includes(q) || p.brand.toLowerCase().includes(q) || d.includes(q))
       )
-    })
-  }, [products, categoryId, brand, onlyFavorites, favorites, query, language])
+    }).sort((a,b) => Number(store?.settings.featuredProducts.includes(b.id) ?? false) - Number(store?.settings.featuredProducts.includes(a.id) ?? false))
+  }, [products, categoryId, brand, onlyFavorites, favorites, query, language, store])
 
   const popularProducts = useMemo(() => {
     if (store?.settings.featuredProducts.length) {
@@ -762,7 +763,7 @@ export default function StorefrontPage() {
             onClick={() => {
               setSearchMode(false)
               setOnlyFavorites(false)
-              setQuery('')
+              setQuery(''); setDraftQuery('')
               setCategoryId('')
               setBrand('')
             }}
@@ -785,25 +786,14 @@ export default function StorefrontPage() {
                   inputMode="search"
                   style={{flex:1,minWidth:0,width:0}}
                   autoFocus={!onlyFavorites}
-                  value={query}
+                  value={draftQuery}
                   placeholder={t('common.search')}
                   aria-label={t('common.search')}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={(e) => setDraftQuery(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setQuery(draftQuery.trim()); e.currentTarget.blur(); window.scrollTo({top:0}); } }}
                 />
-              <button
-                type="button"
-                className="ds-icon"
-                style={{flexShrink:0,width:30,height:30,minWidth:30,padding:0,background:"transparent",border:0,color:"inherit"}}
-                aria-label={t('common.close')}
-                title={t('common.close')}
-                onClick={() => {
-                  setSearchMode(false)
-                  setQuery('')
-                  setCategoryId('')
-                  setBrand('')
-                }}
-              >
-                <X size={18} />
+              <button type="button" className="ds-icon" style={{flexShrink:0,width:34,height:30,minWidth:30,padding:0,background:"transparent",border:0,color:"inherit"}} aria-label={draftQuery.trim() !== query ? t('common.search') : t('common.close')} onClick={() => { if (draftQuery.trim() !== query) { setQuery(draftQuery.trim()); } else { setQuery(''); setDraftQuery(''); } if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); window.scrollTo({top:0}); }}>
+                {draftQuery.trim() !== query ? 'Ir' : <X size={18}/>}
               </button>
               </div>
             </div>
@@ -1194,7 +1184,7 @@ export default function StorefrontPage() {
                     type="button"
                     className="ds-btn quiet"
                     onClick={() => {
-                      setQuery('')
+                      setQuery(''); setDraftQuery('')
                       setCategoryId('')
                       setBrand('')
                       setSearchMode(true)
