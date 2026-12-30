@@ -778,20 +778,22 @@ export default function StorefrontPage() {
 
           {searchMode && store ? (
             <div className="sf-header-search">
-              <label className="ds-search">
+              <div className="ds-search" style={{flex:1,minWidth:0,width:"100%",boxSizing:"border-box"}}>
                 <Search size={18} />
                 <input
-                  type="search"
+                  type="text"
+                  inputMode="search"
+                  style={{flex:1,minWidth:0,width:0}}
                   autoFocus
                   value={query}
                   placeholder={t('common.search')}
                   aria-label={t('common.search')}
                   onChange={(e) => setQuery(e.target.value)}
                 />
-              </label>
               <button
                 type="button"
                 className="ds-icon"
+                style={{flexShrink:0,width:30,height:30,minWidth:30,padding:0,background:"transparent",border:0,color:"inherit"}}
                 aria-label={t('common.close')}
                 title={t('common.close')}
                 onClick={() => {
@@ -803,6 +805,7 @@ export default function StorefrontPage() {
               >
                 <X size={18} />
               </button>
+              </div>
             </div>
           ) : (
             <>
