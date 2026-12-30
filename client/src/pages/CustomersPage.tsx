@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Plus, UserRound, X } from 'lucide-react'
+import { Plus, UserRound, X, Search, ChevronRight } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useI18n } from '../contexts/I18nContext'
 import { api } from '../services/api'
@@ -160,6 +160,8 @@ export default function CustomersPage() {
   const { t } = useI18n()
   const [rows, setRows] = useState<Customer[]>()
   const [failed, setFailed] = useState(false)
+  const [mobileQuery, setMobileQuery] = useState('')
+  const [mobileSelected, setMobileSelected] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
   const [busy, setBusy] = useState(false)
   const [bulkFeedback, setBulkFeedback] = useState<string | null>(null)
@@ -216,7 +218,19 @@ export default function CustomersPage() {
   }
 
   return (
-    <section className="dashboard-page">
+    <section className="dashboard-page mn-customers">
+      <style>{`
+.mn-mobile-customers { display:none; }
+@media(max-width:640px){
+.mn-desktop-customers { display:none; }
+.mn-mobile-customers { display:grid; gap:.5rem; min-width:0; }
+.mn-customers .mn-customer-row { display:flex; align-items:center; gap:.65rem; width:100%; text-align:start; padding:.75rem; color:var(--color-text); }
+.mn-customer-row > svg { flex-shrink:0; }
+.mn-customer-row > span { display:grid; gap:.25rem; flex:1; min-width:0; overflow-wrap:anywhere; }
+.mn-customer-row small { color:var(--color-text-secondary); font-size:.75rem; }
+.mn-customers .ds-page-head button { padding:.5rem .65rem; font-size:.8rem; box-shadow:none; }
+}
+`}</style>
       <div className="ds-page-head">
         <h1>{t('customers.title')}</h1>
         {canCreate && (
@@ -234,7 +248,8 @@ export default function CustomersPage() {
       ) : !rows ? (
         <p className="ds-note">{t('common.loading')}</p>
       ) : (
-        <DataTable
+        <>
+        <div className="mn-desktop-customers"><DataTable
           rows={rows}
           onDeleteSelected={
             canDelete
@@ -279,7 +294,19 @@ export default function CustomersPage() {
               onDeleted={(id) => setRows((prev) => prev?.filter((item) => item.id !== id))}
             />
           )}
-        />
+        /></div>
+        <div className="mn-mobile-customers">
+          <label className="ds-search"><Search size={18}/><input type="search" aria-label={t('common.search')} placeholder={t('common.search')} value={mobileQuery} onChange={e => setMobileQuery(e.target.value)}/></label>
+          {rows.filter(c => [c.name,c.phone,c.email,c.document].some(v => String(v ?? '').toLowerCase().includes(mobileQuery.trim().toLowerCase()))).map(c => (
+            <div key={c.id}>
+              <button type="button" className="card mn-customer-row" aria-expanded={mobileSelected === c.id} onClick={() => setMobileSelected(v => v === c.id ? null : c.id)}>
+                <UserRound size={18}/><span><strong>{c.name}</strong><small>{c.phone || '—'}{c.document ? ' · ' + c.document : ''}</small></span><ChevronRight size={18}/>
+              </button>
+              {mobileSelected === c.id && <div className="card" style={{padding:'.75rem'}}><CustomerDetails customer={c} canEdit={canEdit} canDelete={canDelete} onUpdated={updated => setRows(prev => prev?.map(item => item.id === updated.id ? updated : item))} onDeleted={id => {setRows(prev => prev?.filter(item => item.id !== id));setMobileSelected(null)}}/></div>}
+            </div>
+          ))}
+        </div>
+        </>
       )}
 
       {canCreate && (
