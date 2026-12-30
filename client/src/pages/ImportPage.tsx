@@ -333,7 +333,22 @@ Antes de entregar el resultado, comprueba:
 
   async function copyPrompt() {
     try {
-      await navigator.clipboard.writeText(generatedPrompt)
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(generatedPrompt)
+      } else {
+        const field = document.createElement('textarea')
+        field.value = generatedPrompt
+        field.style.position = 'fixed'
+        field.style.opacity = '0'
+        document.body.appendChild(field)
+        try {
+          field.select()
+          field.setSelectionRange(0, field.value.length)
+          if (!document.execCommand('copy')) throw new Error('Copy failed')
+        } finally {
+          field.remove()
+        }
+      }
       setCopied(true)
       setTimeout(() => setCopied(false), 3000)
     } catch {
@@ -770,9 +785,9 @@ Antes de entregar el resultado, comprueba:
             style={{ justifyContent: 'space-between', alignItems: 'center' }}
           >
             {copied ? <span className="ds-note">{t('import.promptCopied')}</span> : <span />}
-            <Button className="secondary" onClick={() => void copyPrompt()}>
+            <Button className="secondary" style={copied ? { background: '#15803d', borderColor: '#15803d', color: '#fff' } : undefined} onClick={() => void copyPrompt()}>
               {copied ? <Check size={17} /> : <Copy size={17} />}
-              {t('import.promptCopy')}
+              {copied ? t('import.promptCopied') : t('import.promptCopy')}
             </Button>
           </div>
         </div>
