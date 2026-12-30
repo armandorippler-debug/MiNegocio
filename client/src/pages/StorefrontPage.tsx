@@ -1407,10 +1407,10 @@ export default function StorefrontPage() {
                             className={
                               useCustomPng ? 'sf-promo-custom-link' : 'sf-promo-carousel-frame'
                             }
-                            style={{ background: 'transparent', border: 'none', boxShadow: 'none' }}
+                            style={{ background: 'transparent', border: 'none', boxShadow: 'none', width: '100%', height: 'auto', minHeight: 0, maxHeight: 'none', aspectRatio: '1 / 1', display: 'grid', placeItems: 'center', overflow: 'hidden' }}
                           >
                             {activeImg && (
-                              <img key={activeImg} src={activeImg} alt={promoName} onError={(event) => { event.currentTarget.style.visibility = 'hidden' }} />
+                              <img key={activeImg} src={activeImg} alt={promoName} style={{ width: '100%', height: '100%', minHeight: 0, objectFit: 'contain', background: 'transparent' }} onError={(event) => { event.currentTarget.style.visibility = 'hidden' }} />
                             )}
                           </Link>
                         </div>
