@@ -8,7 +8,6 @@ import {
   Clock,
   Heart,
   Globe2,
-  ChevronDown,
   MessageCircle,
   Package,
   Palette,
@@ -72,7 +71,7 @@ function StoreLanguagePicker() {
   }, [open])
   return <div ref={ref} style={{position:'relative',flexShrink:0}}>
     <button type="button" aria-label={t('common.language')} aria-expanded={open} onClick={() => setOpen(!open)} style={{display:'flex',alignItems:'center',gap:3,border:0,background:'transparent',color:'inherit',padding:'4px',cursor:'pointer',fontSize:12,fontWeight:650}}>
-      <Globe2 size={17}/>{language === 'es' ? 'ES' : 'PT'}<ChevronDown size={12}/>
+      <Globe2 size={18}/>
     </button>
     {open && <div style={{position:'absolute',top:'calc(100% + 8px)',right:0,zIndex:1000,minWidth:130,background:'var(--color-surface)',color:'var(--color-text)',border:'1px solid var(--color-border)',borderRadius:10,boxShadow:'0 6px 20px #0002',padding:4}}>
       {(['es','pt-BR'] as const).map(value => <button key={value} type="button" aria-pressed={language === value} onClick={() => {setLanguage(value);setOpen(false)}} style={{display:'flex',alignItems:'center',justifyContent:'space-between',width:'100%',gap:8,padding:'9px 8px',border:0,borderRadius:6,background:'transparent',color:'inherit',textAlign:'left',cursor:'pointer',fontSize:13}}>{value === 'es' ? 'Español' : 'Português'}{language === value && <CheckCircle2 size={14}/>}</button>)}
