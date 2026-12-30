@@ -217,7 +217,7 @@ function StoreProductCard({
         )}
         {cartQty > 0 ? (
           <div className="sf-card-cart-row">
-            <div className="sf-card-stepper" style={{ background: "#343840", color: "#ffffff", borderColor: "#343840" }} role="group" aria-label={displayName}>
+            <div className="sf-card-stepper" style={{ background: "#166534", color: "#ffffff", borderColor: "#166534" }} role="group" aria-label={displayName}>
               <button
                 type="button"
                 aria-label="-"
@@ -237,7 +237,7 @@ function StoreProductCard({
             <button
               type="button"
               className="sf-card-open-cart"
-              style={{ color: "#343840", borderColor: "#343840" }}
+              style={{ color: "#166534", borderColor: "#166534" }}
               title={t('storefront.cart')}
               aria-label={t('storefront.cart')}
               onClick={onOpenCart}
