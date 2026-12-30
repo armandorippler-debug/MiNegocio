@@ -227,6 +227,8 @@ export default function StorefrontProductPage() {
         } as CSSProperties)
       : undefined
 
+  if (loading || (!notFound && store?.slug !== slug)) return <div role="status" aria-live="polite" style={{minHeight:'100dvh',display:'grid',placeItems:'center',background:'#f4f4f5',color:'#52525b',fontSize:14}}>{t('common.loading')}</div>
+
   return (
     <div className="ds sf-page" data-theme="light" style={whiteLabelStyle}>
       <header className={`sf-header${headerHidden ? ' is-hidden' : ''}`} style={headerStyle}>
