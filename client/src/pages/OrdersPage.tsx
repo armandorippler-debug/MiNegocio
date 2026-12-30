@@ -1,3 +1,4 @@
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, ChevronRight, Search, FileCheck2, FileX2, Printer, ShoppingBag, XCircle, SlidersHorizontal } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
@@ -41,6 +42,10 @@ function getOrderFinanceSnapshot(order: Order) {
 }
 
 export default function OrdersPage() {
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const orderId = params.get('order')
+  const customerId = params.get('customer')
   const { user, hasPermission } = useAuth()
   const { t, language } = useI18n()
   const [rows, setRows] = useState<Order[]>()
@@ -100,6 +105,10 @@ export default function OrdersPage() {
       })
       .catch(() => setFailed(true))
   }, [user?.companyId, hasPermission])
+
+  useEffect(() => {
+    if (orderId && rows) setSelected(rows.find(o => o.id === orderId && (!customerId || o.customerId === customerId)) ?? null)
+  }, [orderId, customerId, rows])
 
   const locale = language === 'es' ? 'es-PY' : 'pt-BR'
   const formatDate = (iso: string) =>
@@ -259,6 +268,8 @@ export default function OrdersPage() {
               className="quiet"
               aria-label={t('orders.backToList')}
               onClick={() => {
+                if (customerId) navigate('/customers?customer=' + encodeURIComponent(customerId))
+                else if (orderId) navigate('/orders')
                 setSelected(null)
                 setShowCancelInvoice(false)
               }}
