@@ -35,6 +35,7 @@ export default function BuyerRegisterPage({
     slug: string
     settings: CompanySettings
   } | null>(null)
+  const [loadingStore, setLoadingStore] = useState(true)
   const [name, setName] = useState(prefill.name ?? '')
   const [email, setEmail] = useState(prefill.email ?? '')
   const [phone, setPhone] = useState(prefill.phone ?? '')
@@ -50,17 +51,23 @@ export default function BuyerRegisterPage({
   }, [initialTab])
 
   useEffect(() => {
+    let active = true
+    setLoadingStore(true)
     api.storefront
       .get(slug)
-      .then((res) =>
+      .then((res) => {
+        if (!active) return
         setStore({
           id: res.store.id,
           name: res.store.name,
           slug: res.store.slug,
           settings: res.store.settings,
-        }),
-      )
-      .catch(() => setStore(null))
+        })
+        try { sessionStorage.setItem('sf-loading-brand:' + slug, JSON.stringify({logo: res.store.settings.logoWide || res.store.settings.logo, name: res.store.name})) } catch { /* storage unavailable */ }
+      })
+      .catch(() => { if (active) setStore(null) })
+      .finally(() => { if (active) setLoadingStore(false) })
+    return () => { active = false }
   }, [slug])
 
   useStoreTabMeta(
@@ -130,9 +137,21 @@ export default function BuyerRegisterPage({
     }
   }
 
+  if (loadingStore) {
+    let branding: {logo?: string; name?: string} = {}
+    try { branding = JSON.parse(sessionStorage.getItem('sf-loading-brand:' + slug) || '{}') } catch { /* storage unavailable */ }
+    return <div role="status" aria-live="polite" style={{minHeight:'100dvh',display:'grid',placeItems:'center',background:'#f4f4f5',color:'#52525b',fontSize:14}}>
+      <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:18,textAlign:'center',padding:24}}>
+        {branding.logo ? <img src={branding.logo} alt={branding.name || slug} style={{width:150,maxWidth:'55vw',height:80,objectFit:'contain'}} /> : <strong style={{fontSize:22}}>{branding.name || slug}</strong>}
+        <span>{t('common.loading')}</span>
+      </div>
+    </div>
+  }
+
   return (
     <div className="ds sf-page" data-theme="light" style={whiteLabelStyle}>
-      <header className="sf-header" style={headerStyle}>
+      <header className="sf-header sf-buyer-auth-header" style={headerStyle}>
+        <style>{`@media(max-width:767px){.sf-buyer-auth-header .sf-header-inner{display:flex;justify-content:space-between;gap:8px}.sf-buyer-auth-header .ds-brand{min-width:0;flex:1}.sf-buyer-auth-header .sf-header-actions{position:static;flex:0 0 auto;gap:8px}.sf-buyer-auth-header .sf-back-store{min-width:40px;width:40px;padding:0;justify-content:center}.sf-buyer-auth-header .sf-back-store span{display:none}}`}</style>
         <div className="sf-wrap sf-header-inner">
           <Link className="ds-brand" to={`/loja/${slug}`}>
             <StoreBrand
@@ -143,7 +162,7 @@ export default function BuyerRegisterPage({
             />
           </Link>
           <div className="sf-header-actions">
-            <Link className="ds-btn quiet" to={`/loja/${slug}`}>
+            <Link className="ds-btn quiet sf-back-store" aria-label={t('storefront.backToStore')} title={t('storefront.backToStore')} to={`/loja/${slug}`}>
               <ArrowLeft size={16} />
               <span>{t('storefront.backToStore')}</span>
             </Link>
