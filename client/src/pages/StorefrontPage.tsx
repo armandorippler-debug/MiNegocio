@@ -784,7 +784,7 @@ export default function StorefrontPage() {
                   type="text"
                   inputMode="search"
                   style={{flex:1,minWidth:0,width:0}}
-                  autoFocus
+                  autoFocus={!onlyFavorites}
                   value={query}
                   placeholder={t('common.search')}
                   aria-label={t('common.search')}
