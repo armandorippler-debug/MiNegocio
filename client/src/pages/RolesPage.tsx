@@ -206,7 +206,10 @@ export default function RolesPage() {
 .mn-role-back{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;padding:0;border:0;background:transparent;color:var(--color-text)}
 .mn-role-profile .ds-form-grid{grid-template-columns:minmax(0,1fr)!important}
 .mn-role-profile .ds-perm-sections details{border:1px solid var(--color-border);border-radius:8px;padding:.65rem;margin-bottom:.5rem}
-.mn-role-profile .ds-perm-sections summary{cursor:pointer;margin:0}
+.mn-role-profile .ds-perm-sections summary{cursor:pointer;margin:0;display:flex;align-items:center;gap:.4rem;list-style:none}
+.mn-role-profile .ds-perm-sections summary::-webkit-details-marker{display:none}
+.mn-role-profile .ds-perm-sections summary::after{content:'';display:block;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-left:auto;margin-right:3px;flex-shrink:0;transition:transform .15s ease}
+.mn-role-profile .ds-perm-sections details[open]>summary::after{transform:rotate(225deg)}
 .mn-role-profile .ds-perm-sections details[open] summary{margin-bottom:.6rem}
 .mn-roles{min-width:0;max-width:100%}
 .mn-roles>.ds-page-head{gap:.5rem;align-items:center}
