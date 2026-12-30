@@ -752,7 +752,7 @@ Antes de entregar el resultado, comprueba:
 
       {/* Passo 2: Carregar CSV */}
       <div className="card ds-form">
-        <p className="ds-note">{t('import.instructions')}</p>
+        <p className="ds-note">{language === 'es' ? 'Elige un archivo CSV o pega su contenido abajo.' : 'Escolha um arquivo CSV ou cole seu conteúdo abaixo.'}</p>
 
         <div className="ds-file-row">
           <input
@@ -771,12 +771,12 @@ Antes de entregar el resultado, comprueba:
         </div>
 
         <div className="ds-field">
-          <label htmlFor="csv-input">{t('import.preview')}</label>
+          <label htmlFor="csv-input">{language === 'es' ? 'Pegar CSV' : 'Colar CSV'}</label>
           <div>
             <textarea
               id="csv-input"
               rows={4}
-              placeholder="Creme Hidratante, Lumière, LUM-CH-50, 95000, 20, https://exemplo.com/1.jpg|https://exemplo.com/2.jpg"
+              placeholder={language === 'es' ? 'Pega aquí el contenido del CSV' : 'Cole aqui o conteúdo do CSV'}
               value={raw}
               onChange={(e) => {
                 setRaw(e.target.value)
@@ -788,6 +788,14 @@ Antes de entregar el resultado, comprueba:
         </div>
       </div>
 
+      {raw.trim() && <div className="card ds-form" role="status" style={{padding:'.75rem',gap:'.35rem'}}>
+        <strong>{parsedRows.length} {language === 'es' ? 'productos reconocidos' : 'produtos reconhecidos'}</strong>
+        {parsedRows.length === 0 && <p>{language === 'es' ? 'Revisa el formato CSV y los nombres de productos.' : 'Revise o formato CSV e os nomes dos produtos.'}</p>}
+        {parsedRows.length > 0 && (() => {
+          const pending = parsedRows.filter(r => !(categoryOverrides[r.id]?.categoryId ?? r.categoryId) || !r.salePrice || !(rowMedia[r.id]?.images ?? r.images).length).length
+          return pending > 0 ? <small>{pending} {language === 'es' ? 'productos para revisar: categoría, precio o imágenes.' : 'produtos para revisar: categoria, preço ou imagens.'}</small> : null
+        })()}
+      </div>}
       {/* Passo 3: Pré-visualização do CSV e ação de importar */}
       {parsedRows.length > 0 && (
         <>
@@ -1097,7 +1105,7 @@ Antes de entregar el resultado, comprueba:
         </div>
         <Button disabled={busy || !parsedRows.length} onClick={() => void submit()}>
           <Upload size={17} />
-          {t(busy ? 'common.loading' : 'import.submit')}
+          {t(busy ? 'common.loading' : 'import.submit')}{!busy && parsedRows.length > 0 ? ' (' + parsedRows.length + ')' : ''}
         </Button>
       </div>
 
