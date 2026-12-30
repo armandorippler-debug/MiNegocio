@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, ChevronRight, Search, FileCheck2, FileX2, Printer, ShoppingBag, XCircle } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Search, FileCheck2, FileX2, Printer, ShoppingBag, XCircle, SlidersHorizontal } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useI18n } from '../contexts/I18nContext'
 import { api } from '../services/api'
@@ -55,6 +55,7 @@ export default function OrdersPage() {
   const [showCancelInvoice, setShowCancelInvoice] = useState(false)
   const [cancelReason, setCancelReason] = useState('')
   const [hasFinanceModule, setHasFinanceModule] = useState(false)
+  const [showMobileFilters, setShowMobileFilters] = useState(false)
   const [mobileQuery, setMobileQuery] = useState('')
   const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>('all')
   const [invoiceFilter, setInvoiceFilter] = useState<InvoiceFilter>('all')
@@ -441,15 +442,23 @@ export default function OrdersPage() {
   return (
     <section className="dashboard-page mn-orders">
       <style>{`
-.mn-mobile-orders { display:none; }
+.mn-mobile-orders, .mn-mobile-filterbar { display:none; }
 @media(max-width:640px){
 .mn-orders .mn-order-summary { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:.5rem !important; }
-.mn-orders .mn-order-summary .card { padding:.65rem !important; min-width:0; }
+.mn-orders .mn-order-summary .card { padding:.45rem .6rem !important; min-width:0; box-shadow:none !important; }
 .mn-orders .mn-order-summary strong { font-size:clamp(.75rem,3.5vw,1rem) !important; overflow-wrap:anywhere; }
 .mn-orders .mn-order-summary small { font-size:.72rem !important; }
 .mn-orders .mn-order-filters { gap:.5rem !important; }
 .mn-orders .mn-order-filters button { font-size:12px !important; padding:.4rem .55rem !important; min-height:34px; }
-.mn-orders .mn-order-filters > div:last-child { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; }
+.mn-orders .mn-mobile-filterbar { display:flex; gap:.5rem; align-items:center; }
+.mn-orders .mn-mobile-filterbar .ds-search { flex:1; min-width:0; }
+.mn-orders .mn-mobile-filterbar button { flex-shrink:0; padding:.5rem; }
+.mn-orders .mn-order-filters { display:grid !important; min-width:0; }
+.mn-orders .mn-payment-tabs { flex-wrap:nowrap !important; overflow-x:auto; max-width:100%; gap:.2rem !important; }
+.mn-orders .mn-payment-tabs button { flex-shrink:0; white-space:nowrap; background:transparent !important; color:var(--color-text-secondary) !important; border:0 !important; border-bottom:2px solid transparent !important; border-radius:0 !important; box-shadow:none !important; }
+.mn-orders .mn-payment-tabs button[aria-pressed="true"] { color:var(--color-text) !important; border-bottom-color:#eab308 !important; font-weight:700; }
+.mn-orders .mn-extra-filters { display:none !important; }
+.mn-orders .mn-extra-filters.is-open { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; }
 .mn-orders .mn-order-filters select { min-width:0; width:100%; font-size:12px !important; }
 .mn-orders .mn-desktop-orders { display:none; }
 .mn-orders .mn-mobile-orders { display:grid; gap:.5rem; }
@@ -520,6 +529,10 @@ export default function OrdersPage() {
             </div>
           )}
 
+          <div className="mn-mobile-filterbar">
+            <label className="ds-search"><Search size={18}/><input type="search" aria-label={t('common.search')} placeholder={t('common.search')} value={mobileQuery} onChange={(e)=>setMobileQuery(e.target.value)}/></label>
+            <Button className="secondary" aria-label={t('orders.allStatuses') + ' / ' + t('orders.allInvoices')} aria-expanded={showMobileFilters} onClick={() => setShowMobileFilters(v => !v)}><SlidersHorizontal size={18}/>{(invoiceFilter !== 'all' || statusFilter !== 'all') && <span>•</span>}</Button>
+          </div>
           <div className="mn-order-filters"
             style={{
               display: 'flex',
@@ -529,10 +542,11 @@ export default function OrdersPage() {
               flexWrap: 'wrap',
             }}
           >
-            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+            <div className="mn-payment-tabs" style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
               {paymentTabs.map((tab) => (
                 <Button
                   key={tab.key}
+                  aria-pressed={paymentFilter === tab.key}
                   className={paymentFilter === tab.key ? '' : 'secondary'}
                   style={{ padding: '0.42rem 0.78rem', fontSize: 'var(--text-sm)' }}
                   onClick={() => setPaymentFilter(tab.key)}
@@ -541,7 +555,7 @@ export default function OrdersPage() {
                 </Button>
               ))}
             </div>
-            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            <div className={`mn-extra-filters${showMobileFilters ? ' is-open' : ''}`} style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
               <select
                 aria-label={t('orders.invoiceNumber')}
                 value={invoiceFilter}
@@ -642,7 +656,7 @@ export default function OrdersPage() {
             onView={(o) => setSelected(o)}
           /></div>
           <div className="mn-mobile-orders">
-            <label className="ds-search"><Search size={18}/><input type="search" aria-label={t('common.search')} placeholder={t('common.search')} value={mobileQuery} onChange={(e)=>setMobileQuery(e.target.value)}/></label>
+
             {filteredRows.filter(o => [o.id,o.customerName,o.invoiceNumber,formatAmount(o.total,o.currency,locale),formatDate(o.createdAt)].some(v=>String(v ?? '').toLowerCase().includes(mobileQuery.trim().toLowerCase()))).map(o=>{
               const fin=getOrderFinanceSnapshot(o)
               return <button type="button" className="card mn-order-card" key={o.id} onClick={()=>setSelected(o)}>
