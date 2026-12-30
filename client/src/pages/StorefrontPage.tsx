@@ -1646,10 +1646,31 @@ export default function StorefrontPage() {
 
       <dialog
         ref={cartDialogRef}
-        className={`ds-dialog wide${step === 'cart' && cart.length ? ' sf-cart-dialog' : ''}`}
+        className={`ds-dialog wide sf-cart-dialog${step === 'cart' && cart.length ? ' sf-cart-active' : ''}`}
         aria-label={t('storefront.cart')}
         onClose={() => setCartOpen(false)}
       >
+            <style>{`
+            .sf-cart-dialog.sf-cart-active[open]{display:flex;flex-direction:column;box-sizing:border-box;max-width:calc(100vw - 24px);max-height:85dvh;overflow:hidden}
+            .sf-cart-dialog .ds-dialog-head,.sf-cart-dialog .sf-cart-summary,.sf-cart-dialog .ds-form-actions{flex-shrink:0}
+            .sf-cart-dialog .sf-cart-list{min-height:0;overflow-y:auto;overflow-x:hidden;flex:1 1 auto}
+            @media(max-width:640px){
+              .sf-cart-dialog[open],.sf-cart-dialog.sf-cart-active[open]{position:fixed;inset:12px 0;margin:auto;width:calc(100% - 24px);max-width:calc(100% - 24px);height:fit-content;max-height:calc(100dvh - 24px);border-radius:16px;display:block;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none}
+              .sf-cart-dialog[open]::-webkit-scrollbar{display:none}
+              .sf-cart-dialog .sf-cart-list{overflow:visible;display:flex;min-height:0}
+              .sf-cart-dialog .ds-form,.sf-cart-dialog .ds-form-grid{min-width:0;max-width:100%;box-sizing:border-box}
+              .sf-cart-dialog .ds-form-grid{grid-template-columns:minmax(0,1fr)}
+            }
+            .sf-cart-dialog .sf-cart-item{grid-template-columns:48px minmax(0,1fr);gap:.5rem;padding-block:.6rem}
+            .sf-cart-dialog .sf-cart-thumb{width:48px;height:48px;box-sizing:border-box}
+            .sf-cart-dialog .sf-cart-bottom{flex-wrap:wrap;gap:.35rem}
+            .sf-cart-dialog .sf-cart-price{font-size:.85rem;white-space:normal;overflow-wrap:anywhere}
+            .sf-cart-dialog .ds-qty{flex-shrink:0}
+            .sf-cart-dialog .ds-qty button{width:30px}
+            .sf-cart-dialog .ds-qty span{min-width:24px}
+            .sf-cart-dialog .sf-cart-summary dd{margin-inline-start:0;text-align:end;overflow-wrap:anywhere;min-width:0}
+            .sf-cart-dialog .sf-cart-title{min-width:0;overflow-wrap:anywhere}
+            `}</style>
         <div className="ds-dialog-head">
           <h2>
             {step === 'cart'
@@ -1714,24 +1735,7 @@ export default function StorefrontPage() {
           </p>
         ) : step === 'cart' ? (
           <>
-            <style>{`
-            .sf-cart-dialog[open]{display:flex;flex-direction:column;box-sizing:border-box;max-width:calc(100vw - 24px);max-height:85dvh;overflow:hidden}
-            .sf-cart-dialog .ds-dialog-head,.sf-cart-dialog .sf-cart-summary,.sf-cart-dialog .ds-form-actions{flex-shrink:0}
-            .sf-cart-dialog .sf-cart-list{min-height:0;overflow-y:auto;overflow-x:hidden;flex:1 1 auto}
-            @media(max-width:640px){
-              .sf-cart-dialog[open]{position:fixed;inset:0;margin:0;width:100%;max-width:100%;height:100dvh;max-height:100dvh;border-radius:0;display:block;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
-              .sf-cart-dialog .sf-cart-list{overflow:visible;display:flex;min-height:0}
-            }
-            .sf-cart-dialog .sf-cart-item{grid-template-columns:48px minmax(0,1fr);gap:.5rem;padding-block:.6rem}
-            .sf-cart-dialog .sf-cart-thumb{width:48px;height:48px;box-sizing:border-box}
-            .sf-cart-dialog .sf-cart-bottom{flex-wrap:wrap;gap:.35rem}
-            .sf-cart-dialog .sf-cart-price{font-size:.85rem;white-space:normal;overflow-wrap:anywhere}
-            .sf-cart-dialog .ds-qty{flex-shrink:0}
-            .sf-cart-dialog .ds-qty button{width:30px}
-            .sf-cart-dialog .ds-qty span{min-width:24px}
-            .sf-cart-dialog .sf-cart-summary dd{margin-inline-start:0;text-align:end;overflow-wrap:anywhere;min-width:0}
-            .sf-cart-dialog .sf-cart-title{min-width:0;overflow-wrap:anywhere}
-            `}</style>
+
             <div className="sf-cart-list">
               {cart.map((item) => {
                 const itemName = item.product.translations?.[language]?.name || item.product.name
