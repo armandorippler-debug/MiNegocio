@@ -3694,9 +3694,13 @@ dialog.ds-sidebar.drawer::backdrop {
 
 .sf-filter-btn[aria-pressed='true'] {
   background: var(--color-primary-soft);
-  color: var(--color-primary);
+  color: var(--color-text);
+  box-shadow: inset 3px 0 var(--color-primary);
   font-weight: 700;
 }
+
+.sf-filter-close, .sf-filter-backdrop { display: none; }
+.sf-filter-group details > div > button { text-align: left; }
 
 .sf-grid-3 {
   display: grid;
@@ -3737,9 +3741,20 @@ dialog.ds-sidebar.drawer::backdrop {
     display: none;
   }
 
-  .sf-filter-panel.is-open {
-    display: block;
+  .sf-filter-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 90;
+    background: rgb(0 0 0 / 0.45); border: 0;
   }
+  .sf-filter-panel.is-open {
+    display: flex; position: fixed; inset: 0; margin: auto;
+    width: min(420px, calc(100% - 28px)); height: fit-content;
+    max-height: calc(100dvh - 32px); overflow-y: auto;
+    overscroll-behavior: contain; box-sizing: border-box;
+    z-index: 91; padding: 1rem; gap: 0.75rem;
+  }
+  .sf-filter-close { display: inline-flex; margin-inline-start: auto; flex-shrink: 0; }
+  .sf-filter-panel .ds-page-head { display: flex; align-items: center; gap: 0.5rem; }
+  .sf-filter-panel .sf-filter-btn { padding: 0.5rem 0.65rem; }
 
   .sf-grid-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
