@@ -444,7 +444,7 @@ export default function OrdersPage() {
       <style>{`
 .mn-mobile-orders, .mn-mobile-filterbar { display:none; }
 @media(max-width:640px){
-.mn-orders .mn-order-summary { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:.5rem !important; }
+.mn-orders .mn-order-summary { display:none !important; }
 .mn-orders .mn-order-summary .card { padding:.45rem .6rem !important; min-width:0; box-shadow:none !important; }
 .mn-orders .mn-order-summary strong { font-size:clamp(.75rem,3.5vw,1rem) !important; overflow-wrap:anywhere; }
 .mn-orders .mn-order-summary small { font-size:.72rem !important; }
