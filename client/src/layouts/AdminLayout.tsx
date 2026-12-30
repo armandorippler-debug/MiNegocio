@@ -1,6 +1,6 @@
 import {useState,useEffect,useRef,type CSSProperties,type ReactNode} from 'react'
 import {Link,NavLink,useLocation} from 'react-router-dom'
-import {LogOut,PanelLeft,Menu,X,ChevronRight,Store,ArrowUpRight} from 'lucide-react'
+import {LogOut,PanelLeft,Menu,X,ChevronRight,Store,ArrowUpRight,ArrowLeft} from 'lucide-react'
 import {Brand,Preferences} from '../components/ui/System'
 import {useAuth} from '../contexts/AuthContext'
 import {useI18n} from '../contexts/I18nContext'
@@ -18,6 +18,7 @@ export default function AdminLayout({children}:{children:ReactNode}){
  const [compact,setCompact]=useState(()=>localStorage.getItem('mn-compact')==='true')
  const [open,setOpen]=useState(false)
  const [actionsOpen,setActionsOpen]=useState(false)
+ const [accountOpen,setAccountOpen]=useState(false)
  const actionsRef=useRef<HTMLDivElement>(null)
  const actionsButton=useRef<HTMLButtonElement>(null)
  const [company,setCompany]=useState<{
@@ -35,7 +36,7 @@ export default function AdminLayout({children}:{children:ReactNode}){
  const drawer=useRef<HTMLDialogElement>(null)
  const entries=menuFor(user)
  const current=entries.find(([path])=>path===pathname)
- useEffect(()=>{setOpen(false);setActionsOpen(false)},[pathname])
+ useEffect(()=>{setOpen(false);setActionsOpen(false);setAccountOpen(false)},[pathname])
  useEffect(()=>{
   if(!actionsOpen)return
   const outside=(e:PointerEvent)=>{if(!actionsRef.current?.contains(e.target as Node))setActionsOpen(false)}
@@ -96,7 +97,12 @@ export default function AdminLayout({children}:{children:ReactNode}){
  .mn-admin-actions{display:contents}
  .mn-admin-actions-toggle{display:none}
  .mn-admin-actions-panel{display:contents}
- .mn-account-email,.mn-account-heading{display:none}
+ .mn-account-email,.mn-account-heading,.mn-account-chevron{display:none}
+ .mn-account-trigger{cursor:pointer}
+ .mn-account-page{max-width:600px;margin:0 auto}
+ .mn-account-page .ds-page-head{justify-content:flex-start;gap:.5rem}
+ .mn-account-page .ds-page-head h1{margin:0}
+ .mn-account-page .ds-form{overflow-wrap:anywhere}
  @media(max-width:640px){
   dialog.ds-sidebar.drawer[open]{display:flex;flex-direction:column;box-sizing:border-box;height:100dvh;max-height:100dvh;overflow:hidden;padding-bottom:max(12px,env(safe-area-inset-bottom));}
   dialog.ds-sidebar.drawer[open] .ds-aside-head{flex-shrink:0;}
@@ -118,7 +124,8 @@ export default function AdminLayout({children}:{children:ReactNode}){
   .mn-admin-actions-panel .ds-profile div{display:flex;flex-direction:column;gap:.15rem;min-width:0;overflow-wrap:anywhere}
   .mn-admin-actions-panel .ds-profile strong{font-size:.9rem}
   .mn-admin-actions-panel .ds-profile small{font-size:.72rem;color:var(--color-text-secondary)}
-  .mn-account-email,.mn-account-heading{display:block}
+  .mn-account-email,.mn-account-heading,.mn-account-chevron{display:block}
+  .mn-account-chevron{margin-left:auto;flex-shrink:0}
   .mn-account-heading{font-size:.72rem;color:var(--color-text-secondary);font-weight:600}
  }
  `}</style>
@@ -129,9 +136,16 @@ export default function AdminLayout({children}:{children:ReactNode}){
  <div className="mn-admin-actions" ref={actionsRef}>
  <button ref={actionsButton} type="button" className="ds-icon mn-admin-actions-toggle" aria-label={language==='es'?'Mi cuenta':'Minha conta'} aria-expanded={actionsOpen} aria-controls="mn-admin-actions-panel" onClick={()=>setActionsOpen(v=>!v)}>{user?.name?.trim().split(/\s+/).slice(0,2).map(n=>n[0]?.toUpperCase()).join('') || 'U'}</button>
  <div id="mn-admin-actions-panel" className={'mn-admin-actions-panel'+(actionsOpen?' is-open':'')}>
- <Preferences/><div className="ds-profile"><span>{user?.name.slice(0,1)}</span><div><small className="mn-account-heading">{language==='es'?'Mi cuenta':'Minha conta'}</small><strong>{user?.name}</strong><small className="mn-account-email">{user?.email}</small><small>{t('roles.'+user?.role)}</small></div></div>
+ <Preferences/><div className="ds-profile mn-account-trigger" role="button" tabIndex={0} onClick={()=>{setAccountOpen(true);setActionsOpen(false)}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setAccountOpen(true);setActionsOpen(false)}}}><span>{user?.name.slice(0,1)}</span><div><small className="mn-account-heading">{language==='es'?'Mi cuenta':'Minha conta'}</small><strong>{user?.name}</strong><small className="mn-account-email">{user?.email}</small><small>{t('roles.'+user?.role)}</small></div><ChevronRight className="mn-account-chevron" size={18}/></div>
  </div></div>
  </header>
- <main key={pathname}><div className="ds-crumb">{t(user?.role==='super_admin'?'ui.platform':'ui.business')}{current&&<><ChevronRight size={14}/>{t(current[1])}</>}</div>{children}</main>
+ <main key={pathname}><div className="ds-crumb">{t(user?.role==='super_admin'?'ui.platform':'ui.business')}{current&&<><ChevronRight size={14}/>{t(current[1])}</>}</div>{accountOpen ? <section className="mn-account-page">
+ <div className="ds-page-head"><button type="button" className="ds-icon" aria-label={language==='es'?'Volver':'Voltar'} onClick={()=>setAccountOpen(false)}><ArrowLeft size={20}/></button><h1>{language==='es'?'Mi cuenta':'Minha conta'}</h1></div>
+ <div className="card ds-form"><div className="ds-profile"><span>{user?.name.slice(0,1)}</span><div><strong>{user?.name}</strong><small>{t('roles.'+user?.role)}</small></div></div>
+ <div><small>{language==='es'?'Nombre':'Nome'}</small><div>{user?.name}</div></div>
+ <div><small>Email</small><div>{user?.email}</div></div>
+ <div><small>{language==='es'?'Teléfono':'Telefone'}</small><div>{user?.phone || '—'}</div></div>
+ <Preferences/>
+ </div></section> : children}</main>
  </div></div>
 }
