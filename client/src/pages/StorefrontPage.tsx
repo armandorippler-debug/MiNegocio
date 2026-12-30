@@ -1400,17 +1400,17 @@ export default function StorefrontPage() {
                           className={
                             useCustomPng ? 'sf-promo-custom-media' : 'sf-promo-carousel'
                           }
+                          style={{ background: 'transparent' }}
                         >
                           <Link
                             to={`/loja/${store.slug}/produto/${promoProduct.id}`}
                             className={
                               useCustomPng ? 'sf-promo-custom-link' : 'sf-promo-carousel-frame'
                             }
+                            style={{ background: 'transparent', border: 'none', boxShadow: 'none' }}
                           >
-                            {activeImg ? (
-                              <img src={activeImg} alt={promoName} />
-                            ) : (
-                              <Package size={48} />
+                            {activeImg && (
+                              <img key={activeImg} src={activeImg} alt={promoName} onError={(event) => { event.currentTarget.style.visibility = 'hidden' }} />
                             )}
                           </Link>
                         </div>
