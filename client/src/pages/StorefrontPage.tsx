@@ -380,6 +380,7 @@ export default function StorefrontPage() {
         storefrontCatalogCache.clear()
         storefrontCatalogCache.set(slug, data)
         setStore(data.store)
+        try { sessionStorage.setItem('sf-loading-brand:' + slug, JSON.stringify({ logo: data.store.settings.logoWide || data.store.settings.logo, name: data.store.name })) } catch { /* storage unavailable */ }
         setCategories(data.categories)
         setProducts(data.products)
         setLoading(false)
@@ -776,7 +777,17 @@ export default function StorefrontPage() {
     return () => window.clearInterval(timer)
   }, [heroSlides.length])
 
-  if (loading || (!notFound && store?.slug !== slug)) return <div role="status" aria-live="polite" style={{minHeight:'100dvh',display:'grid',placeItems:'center',background:'#f4f4f5',color:'#52525b',fontSize:14}}>{t('common.loading')}</div>
+  if (loading || (!notFound && store?.slug !== slug)) {
+    let branding: { logo?: string; name?: string } = {}
+    try { branding = JSON.parse(sessionStorage.getItem('sf-loading-brand:' + slug) || '{}') } catch { /* storage unavailable */ }
+    const logo = store?.slug === slug ? (store.settings.logoWide || store.settings.logo) : branding.logo
+    return <div role="status" aria-live="polite" style={{minHeight:'100dvh',display:'grid',placeItems:'center',background:'#f4f4f5',color:'#52525b',fontSize:14}}>
+      <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:18,textAlign:'center',padding:24}}>
+        {logo ? <img src={logo} alt={branding.name || store?.name || ''} style={{width:150,maxWidth:'55vw',height:80,objectFit:'contain'}} /> : <strong style={{fontSize:22}}>{branding.name || slug}</strong>}
+        <span>{t('common.loading')}</span>
+      </div>
+    </div>
+  }
 
   return (
     <div className="ds sf-page" data-theme="light" style={whiteLabelStyle} id="sf-top" onClickCapture={(event) => {
