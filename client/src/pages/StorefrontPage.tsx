@@ -1588,6 +1588,7 @@ export default function StorefrontPage() {
 
       {store && (
         <footer className="sf-footer">
+          <style>{`.sf-footer-mobile-categories{display:none}@media(max-width:767px){.sf-footer .sf-footer-grid{gap:12px}.sf-footer{padding-block:16px}.sf-footer .sf-footer-bottom{margin-top:12px;padding-top:10px}.sf-footer .sf-footer-grid ul{margin-block:4px}.sf-footer .sf-footer-grid h4{margin-block:0 4px}.sf-footer-desktop-categories{display:none}.sf-footer-mobile-categories{display:block}.sf-footer-mobile-categories summary{cursor:pointer;font-weight:600}}`}</style>
           <div className="sf-wrap">
             <div className="sf-footer-grid">
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem' }}>
@@ -1629,8 +1630,8 @@ export default function StorefrontPage() {
                 </ul>
               </div>
               <div>
-                <h4>{t('storefront.navCategories')}</h4>
-                <ul>
+                <h4 className="sf-footer-desktop-categories">{t('storefront.navCategories')}</h4>
+                <details className="sf-footer-mobile-categories"><summary>{t('storefront.navCategories')}</summary><ul>
                   {categories.slice(0, 4).map((c) => (
                     <li key={c.id}>
                       <a
@@ -1642,6 +1643,20 @@ export default function StorefrontPage() {
                     </li>
                   ))}
                 </ul>
+</details>
+                <div className="sf-footer-desktop-categories"><ul>
+                  {categories.slice(0, 4).map((c) => (
+                    <li key={c.id}>
+                      <a
+                        href="#sf-catalog"
+                        onClick={() => setCategoryId(c.id)}
+                      >
+                        {c.name}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+</div>
               </div>
               <div>
                 <h4>{t('storefront.customerService')}</h4>
