@@ -336,7 +336,7 @@ function CompanyDetails({
         </>
       )}
       {inline && (
-        <div className="ds-form" style={{ marginTop: '0.75rem' }}>
+        <div className="ds-form mn-company-extra" style={{ marginTop: '0.75rem' }}>
           <section className="card settings-section">
             <h3>{t('settings.regionalSettings')}</h3>
             <dl className="ds-kv">
@@ -461,6 +461,7 @@ export default function CompaniesPage() {
     <section className="companies-page mn-companies">
       <style>{`
 @media(max-width:640px){
+.mn-companies .mn-company-extra{display:none!important}
 .mn-companies,.mn-companies .mn-company-profile,.mn-companies .mn-company-details,.mn-companies .ds-form,.mn-companies .ds-form-grid,.mn-companies .ds-form-span,.mn-companies .ds-field{min-width:0;max-width:100%;box-sizing:border-box}
 .mn-companies .mn-company-profile{width:100%;padding:.75rem}
 .mn-companies .ds-form-grid{grid-template-columns:minmax(0,1fr)!important;gap:.65rem}
