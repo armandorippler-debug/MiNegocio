@@ -70,10 +70,13 @@ export default function ProductsPage() {
     if (busy) return
     setBusy(true)
     try {
-      await api.products.delete(id)
+      const result = await api.products.delete(id)
+      if (!result.deleted) throw new Error('Delete failed')
       setRows((prev) => prev?.filter((item) => item.id !== id))
       setSelectedIds((prev) => prev.filter((x) => x !== id))
       setView({ mode: 'list' })
+    } catch (error) {
+      window.alert((language === 'es' ? 'No se pudo eliminar el producto. Puede estar vinculado a un pedido. ' : 'Não foi possível excluir o produto. Ele pode estar vinculado a um pedido. ') + String(error))
     } finally {
       setBusy(false)
     }
@@ -83,13 +86,22 @@ export default function ProductsPage() {
     if (busy || !selectedIds.length) return
     setBusy(true)
     try {
-      const results = await Promise.allSettled(selectedIds.map((id) => api.products.delete(id)))
-      const deletedSet = new Set(
-        selectedIds.filter((_, idx) => results[idx].status === 'fulfilled'),
-      )
-      setRows((prev) => prev?.filter((item) => !deletedSet.has(item.id)))
-      setSelectedIds((prev) => prev.filter((id) => !deletedSet.has(id)))
+      const deletedSet = new Set<string>()
+      try {
+        for (let i = 0; i < selectedIds.length; i += 200) {
+          const result = await api.products.bulkDelete(selectedIds.slice(i, i + 200))
+          result.deletedIds.forEach((id) => deletedSet.add(id))
+        }
+      } finally {
+        setRows((prev) => prev?.filter((item) => !deletedSet.has(item.id)))
+        setSelectedIds((prev) => prev.filter((id) => !deletedSet.has(id)))
+      }
       setConfirmBulk(false)
+      if (deletedSet.size !== selectedIds.length) {
+        window.alert(language === 'es' ? 'Algunos productos no se pudieron eliminar. Verifique si están vinculados a pedidos.' : 'Alguns produtos não puderam ser excluídos. Verifique se estão vinculados a pedidos.')
+      }
+    } catch (error) {
+      window.alert(String(error))
     } finally {
       setBusy(false)
     }
