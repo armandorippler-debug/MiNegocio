@@ -106,7 +106,7 @@ function CompanyDetails({
   }
 
   return (
-    <div className="ds-form">
+    <div className="ds-form mn-company-details">
       <div className="ds-page-head">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           {panelLogo ? (
@@ -213,6 +213,7 @@ function CompanyDetails({
           </div>
 
           <div
+            className="mn-company-colors"
             style={{
               padding: '0.875rem',
               borderRadius: '12px',
@@ -255,6 +256,7 @@ function CompanyDetails({
               {t('companies.panelColorsDesc')}
             </small>
             <div
+              className="mn-color-grid"
               style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
@@ -456,7 +458,30 @@ export default function CompaniesPage() {
   const isSuperAdmin = user?.role === 'super_admin'
 
   return (
-    <section className="companies-page">
+    <section className="companies-page mn-companies">
+      <style>{`
+@media(max-width:640px){
+.mn-companies,.mn-companies .mn-company-profile,.mn-companies .mn-company-details,.mn-companies .ds-form,.mn-companies .ds-form-grid,.mn-companies .ds-form-span,.mn-companies .ds-field{min-width:0;max-width:100%;box-sizing:border-box}
+.mn-companies .mn-company-profile{width:100%;padding:.75rem}
+.mn-companies .ds-form-grid{grid-template-columns:minmax(0,1fr)!important;gap:.65rem}
+.mn-companies .ds-form-grid>*{min-width:0}
+.mn-companies .ds-form-span{grid-column:1/-1}
+.mn-companies .ds-field>div{min-width:0;max-width:100%}
+.mn-companies .ds-field input:not([type=color]):not([type=hidden]){min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+.mn-companies .ds-page-head{flex-wrap:wrap;gap:.5rem}
+.mn-companies .mn-company-details .ds-page-head>div{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.mn-companies .ds-logo-row{display:flex;flex-wrap:wrap;gap:.5rem;min-width:0;max-width:100%}
+.mn-companies .ds-logo-file-chip{flex:1 1 0;min-width:0;gap:.5rem}
+.mn-companies .ds-logo-file-chip span{min-width:0;overflow-wrap:anywhere;font-size:.8rem}
+.mn-companies .ds-logo-thumb{flex-shrink:0}
+.mn-companies .ds-logo-upload{flex:1 0 100%;justify-content:center;white-space:normal}
+.mn-companies .mn-company-colors{padding:.65rem!important;min-width:0}
+.mn-companies .mn-color-grid{grid-template-columns:minmax(0,1fr)!important;gap:.5rem!important}
+.mn-companies .sf-color-pill{min-width:0;max-width:100%;padding:.35rem .6rem;box-sizing:border-box}
+.mn-companies .ds-form-actions>button[type=submit]{width:100%;justify-content:center}
+.mn-companies .ds-kv dd{overflow-wrap:anywhere;min-width:0}
+}
+`}</style>
       <div className="ds-page-head">
         <h1>{isSuperAdmin ? t('companies.title') : t('companies.profileTitle')}</h1>
         {canCreate && (
@@ -472,7 +497,7 @@ export default function CompaniesPage() {
       ) : !rows ? (
         <p className="ds-note">{t('common.loading')}</p>
       ) : !isSuperAdmin && rows[0] ? (
-        <div className="card" style={{ maxWidth: '820px' }}>
+        <div className="card mn-company-profile" style={{ maxWidth: '820px' }}>
           <CompanyDetails
             key={rows[0].id}
             company={rows[0]}
