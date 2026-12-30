@@ -410,7 +410,7 @@ Antes de entregar el resultado, comprueba:
     const idxDescPt = findCol('descricao_pt', 'description_pt')
     const idxDescEs = findCol('descricao_es', 'description_es', 'descripcion_es')
     const idxDesc = findCol('descricao', 'description', 'descripcion')
-    const idxSku = findCol('sku', 'codigo', 'id')
+    const idxSku = findCol('sku', 'codigo')
     const idxPrice = findCol('preco', 'price', 'precio')
     const idxStock = findCol('stock', 'estoque', 'cantidad')
     const idxProductUrl = firstCells.findIndex((c) =>
